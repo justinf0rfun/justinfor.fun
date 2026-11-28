@@ -1,3 +1,4 @@
+import { revealBookJacketImage } from "./book-jacket";
 import {
   bookDistance, bookInkRadius, bookPose, bookTextTiming, bookX, closedBookClip,
   closeBookTiming, inkPoints, modulo, nearestBook, openBookClip, openBookTiming, stepBook,
@@ -216,9 +217,7 @@ export function mountBooksShelf(root: HTMLElement) {
     closing = false;
     shown = id;
     detail.replaceChildren(template.content.cloneNode(true));
-    detail.querySelectorAll<HTMLImageElement>("img[data-book-image]").forEach((image) => {
-      if (image.naturalWidth >= 40) image.dataset.ready = "";
-    });
+    detail.querySelectorAll<HTMLImageElement>("img[data-book-image]").forEach(revealBookJacketImage);
     if (push) history.pushState({ ...history.state, booksDetail: id }, "", `/books/${id}`);
     document.title = `${book.element.dataset.title} · Books`;
     if (!dialog.open) dialog.showModal();

@@ -15,19 +15,15 @@ const cover = book.cover;
 </span>
 
 <script>
-  const reveal = (image: HTMLImageElement) => {
-    if (image.naturalWidth < 40) return;
-    image.dataset.ready = "";
-    image.closest(".book-jacket")?.querySelectorAll(":scope > span").forEach((lettering) => lettering.remove());
-  };
+  import { revealBookJacketImage } from "../scripts/book-jacket";
 
   document.addEventListener("load", ({ target }) => {
-    if (target instanceof HTMLImageElement && target.hasAttribute("data-book-image")) reveal(target);
+    if (target instanceof HTMLImageElement && target.hasAttribute("data-book-image")) revealBookJacketImage(target);
   }, true);
   document.addEventListener("error", ({ target }) => {
     if (target instanceof HTMLImageElement && target.hasAttribute("data-book-image")) target.remove();
   }, true);
-  document.querySelectorAll<HTMLImageElement>("img[data-book-image]").forEach(reveal);
+  document.querySelectorAll<HTMLImageElement>("img[data-book-image]").forEach(revealBookJacketImage);
 </script>
 
 <style>
@@ -85,5 +81,4 @@ const cover = book.cover;
     visibility: hidden;
   }
   .book-jacket :global(img[data-book-image][data-ready]) { visibility: visible; }
-  .book-jacket:has(:global(img[data-book-image][data-ready])) > span { visibility: hidden; }
 </style>
