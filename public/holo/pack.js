@@ -162,7 +162,6 @@ function clips(p) {
     s.el.style.transform = m; s.shade.style.opacity = Math.min(.5, Math.abs(sum) / 200).toFixed(2); s.under.style.opacity = Math.max(0, .34 - Math.abs(sum) / 420).toFixed(2);
   }
 }
-function start() { if (!pack.classList.contains('hurt')) sfx?.eep(); flap.classList.add('on'); pack.classList.remove('tug'); pack.classList.add('held', 'hurt'); }
 function finish(response) { tear.p.set(response); tear.p.to = 1; tear.th.to = rand(14, 30); tear.ph.to = -rand(20, 44); }
 
 hit.addEventListener('pointerdown', e => {
@@ -190,7 +189,6 @@ hit.addEventListener('pointermove', e => {
     if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(dy) * .5) return;
     tear.dir = dx < 0 ? -1 : 1; drag.y0 = e.clientY; dy = 0;
   }
-  start();
   tear.p.to = clamp(drag.p0 + (drag.p0 ? Math.abs(dx) : dx * tear.dir) / (PW * .85), tear.p.to, 1);   // a tear only moves forward, but a strip already started follows the hand whichever way it pulls
   tear.th.to = 6 + tear.p.to * 14 + clamp(-dy * .16, -6, 22);
   tear.ph.to = -(8 + tear.p.to * 22) - clamp(-dy * .2, 0, 24);
@@ -214,7 +212,7 @@ hit.addEventListener('click', e => {
   if (state !== 'idle') return;
   viaKey = e.detail === 0;
   if (!tear.p.to) tear.dir = Math.random() < .5 ? -1 : 1;   // a press tears it for you, from either side
-  start(); finish(tear.p.to ? .18 : .55);   // press it again, or press one already half torn, and it rips the rest of the way, fast, the way it was going
+  finish(tear.p.to ? .18 : .55);   // press it again, or press one already half torn, and it rips the rest of the way, fast, the way it was going
 });
 
 function open() {
@@ -738,16 +736,16 @@ function syncPlayback() {
 addEventListener('message', event => {
   if (event.source !== parent || event.origin !== location.origin || event.data?.type !== 'ride-pack-command') return;
   if (event.data.command === 'pause') { hostPaused = !!event.data.paused; syncPlayback(); }
-  if (event.data.command === 'start') start();
+  if (event.data.command === 'start') startPack();
 });
 addEventListener('keydown', event => { if (event.key === 'Escape') { event.preventDefault(); notify('close'); } });
 document.addEventListener('visibilitychange', syncPlayback);
-function start() {
+function startPack() {
   if (started) return;
   started = true; last = performance.now(); measure(); enter();
   if (!hostPaused && !document.hidden) frameId = requestAnimationFrame(frame);
 }
 if (parent === window) {
   window.holoPack.full();
-  start();
+  startPack();
 } else notify('loaded');

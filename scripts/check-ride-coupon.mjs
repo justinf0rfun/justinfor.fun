@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 import test from "node:test";
@@ -6,6 +7,12 @@ import { rideCouponLinks } from "../src/data/ride-coupon.ts";
 
 const source = readFileSync(new URL("../public/holo/pack.js", import.meta.url), "utf8");
 const { couponLink, couponLinks } = runInNewContext(`${source.split("const LINKS")[0]}\n({couponLink,couponLinks})`, { URL });
+
+test("Holo's classic script declares each top-level name once", () => {
+  const syntax = spawnSync(process.execPath, ["--input-type=module", "--check"], { input: source, encoding: "utf8" });
+  assert.ifError(syntax.error);
+  assert.equal(syntax.status, 0, syntax.stderr);
+});
 
 test("missing and unsafe coupon links stay inactive; valid HTTPS links retain their parameters", () => {
   for (const value of [null, "", "#", "javascript:alert(1)", "data:text/html,test", "http://example.com", "/coupon"]) {
