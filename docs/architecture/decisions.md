@@ -75,3 +75,69 @@ and per-source RSS refreshes, including different expiry and failure timing.
 Separate loaders keep each policy and its tests together. This extraction
 preserves the existing write and failure semantics. The next calendar round
 can use the new fixtures and a local Worker to verify behavior changes.
+
+## 06 · Resolve and apply document appearance in one head script
+
+`Layout.astro` emits the same synchronous script on the opted-in routes.
+`document-theme.js` owns persistence, system resolution and DOM attributes.
+Home, Music and Uses use the live policy. Books keeps its initial-color policy.
+The theme dial owns interactions and View Transition timing. It selects and
+persists the mode before asking the appearance owner to paint, so an OS change
+during a pending snapshot sees the selected mode.
+
+A deferred shared module would move theme application after the initial paint.
+An inline bootstrap plus another runtime resolver would keep two sources of
+truth. Executing the single classic script in the head serves both timings.
+Built-output checks enforce route policy and script placement, and the dial
+tests cover system changes during a pending reveal and denied storage.
+
+## 07 · Repair feed records at the storage boundary
+
+The RSS loader validates each configured source's existing v2 cache record.
+It preserves valid articles, restarts completely unusable records, and
+retains retry markers for failed sources. The old merge export became
+private and the tests exercise the reader. The Worker homepage handles
+loading and rendering failure as an optional part of transforming the
+asset. It preserves the prerendered placeholder on failure.
+
+Invalidating the entire snapshot can discard usable results and refresh
+healthy sources. A KV version change would cause the same cold-start cost
+and is unnecessary for records written by the existing reader. The source
+order, key, freshness and retention remain in the same owner. Local
+Workerd verified that overlapping reads in one isolate can join the
+existing refresh and receive its plain article values. Production
+cross-isolate coordination is a separate concern. [Cloudflare Workers I/O errors](https://developers.cloudflare.com/workers/observability/errors/#cannot-perform-io-on-behalf-of-a-different-request)
+
+The separate Worker check uses the Miniflare runtime installed with
+Wrangler, so its compatibility date and runtime track the project's Worker
+tools. Its fixture intentionally needs local loopback access. The Node
+build and contract checks can run independently when loopback is restricted.
+[Cloudflare Miniflare guide](https://developers.cloudflare.com/workers/testing/miniflare/get-started/)
+
+## 08 · Plan local Memory publication before writing to R2
+
+Both CLI modes build the same ordered plan from the manifest and the flat
+export directory. A source must be a readable file and may belong to only
+one planned upload. When public URLs will change, the command writes a
+sibling replacement before uploading and renames it only after success.
+Existing public records without a local file retain their URLs. A final
+manifest comparison catches edits made during the upload before replacement.
+
+Introducing a publish service for the single CLI would add another interface.
+Preparing the replacement beside the manifest is sufficient for atomic local
+publication. The command leaves successful R2 puts in place if a later put
+fails, and the manifest comparison is best-effort against concurrent edits.
+
+## 09 · Project homepage previews from their content owners
+
+The Thoughts folder uses its existing pinned slug and the published-article
+query. Its title and description come from the article. Removing or drafting
+the pin requires updating the selection, otherwise homepage generation reports
+the invalid pin. Choosing the latest article automatically would change an
+editorial choice, and emitting an empty preview would remove the paper used in
+the transition.
+
+Music uses the existing record rack and track catalog for its compact and full
+views. The old photo-card projection and its video branch had no render path.
+The contract checks all three rack instances, including moving covers, and
+the selected audio preloads.

@@ -48,3 +48,47 @@ background refresh and failure cases.
 The remaining calendar timeout and concurrent-refresh work stays in the
 backlog pending a Workerd reproducer. Live remote API and hosted CI behavior
 require their own verification.
+
+## Round 3 · Appearance, publication and runtime boundaries
+
+| Commit | Completed change |
+| --- | --- |
+| `fc35392` | Migrated Home, Music, Uses and Books to the shared appearance owner and removed the old route bootstraps and duplicate OS-theme handlers. |
+| `1a02a00` | Kept the pinned Thoughts preview and migrated its title and description to the published article. |
+| `941d431` | Repaired invalid v2 RSS cache records per source and isolated Worker homepage feed failures. |
+| `21cccec` | Added the local Workerd request and streaming-response check to CI. |
+| `1f184aa` | Migrated Memory dry-run and upload to one preflight plan with atomic local manifest replacement. |
+| `60fadb4` | Removed the unused Music photo-card projection and video branch. Both sizes of the record rack still render from the track catalog. |
+
+### Verification
+
+- Node.js 22 `pnpm verify` passed 224 checks, built 27 pages and preserved
+  all 41 active Vite development dependency files. The source dependency
+  check passed for 190 files.
+- Chrome for Testing 149 verified the generated theme policy for Home,
+  Music, Uses and Books, system changes, blocked storage, keyboard and
+  pointer dial activation, persistence, and mobile chat hydration on the
+  warm server before and after a build.
+- Chromium desktop and reduced-motion touch checks verified Music's 21
+  records, the home-to-full handoff, the same moving cover node in both
+  directions, record detail and put-back, and return Home. Desktop checks
+  also covered Back/Forward and direct `/music`. Native Safari and
+  external audio playback remain untested.
+- `pnpm verify:worker` passed in local Workerd with fixture KV and
+  upstreams. The API served valid old records and handled failed source
+  reads. The complete homepage body, including content after the feed,
+  survived an injected feed failure. Separate local overlap probes
+  confirmed that cold and stale concurrent requests joined the same RSS
+  refresh in a single isolate.
+- Nine Memory CLI cases exercised staged replacement, write and upload
+  failures, conflicting filenames, skipped URLs, and an intervening
+  manifest edit. The real manifest dry-run found eight published records
+  and zero pending local files. No remote objects were written.
+- Hosted CI and production runtime behavior remain unverified. The
+  current build still reports the Books scoped-selector and bundle-size
+  diagnostics.
+
+The generic Carousel and Folder stage were traced across routes, DOM
+consumers and existing checks. Their deletion requires a hydrated matrix
+for the five specialized overlays because those still use shared stage
+geometry, focus and history. The [backlog](backlog.md) records the migration.
