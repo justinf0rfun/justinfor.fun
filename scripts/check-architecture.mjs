@@ -81,13 +81,23 @@ function checkCycles(file) {
   visited.add(file);
 }
 
-for (const [file, targets] of graph) {
-  checkCycles(file);
-  if (!name(file).startsWith("src/data/")) continue;
-  for (const target of targets) {
-    assert.doesNotMatch(name(target), /^src\/(?:components\/|layouts\/|pages\/|scripts\/|styles\/|worker\.js$|engineering-feed\.js$|github-contributions\.js$)/,
-      `${name(file)} depends on the presentation or runtime entry point ${name(target)}`);
+const runtimePath = /^src\/(?:components\/|layouts\/|pages\/|scripts\/|styles\/|worker\.js$|engineering-feed\.js$|github-contributions\.js$)/;
+function checkCatalogDependencies(catalog) {
+  const seen = new Set();
+  function follow(file, chain) {
+    if (seen.has(file)) return;
+    seen.add(file);
+    const path = [...chain, name(file)];
+    assert.doesNotMatch(name(file), runtimePath,
+      `Catalog dependency reaches a presentation or runtime entry point: ${path.join(" → ")}`);
+    graph.get(file).forEach(target => follow(target, path));
   }
+  follow(catalog, []);
+}
+
+for (const file of graph.keys()) {
+  checkCycles(file);
+  if (name(file).startsWith("src/data/")) checkCatalogDependencies(file);
 }
 
 if (process.argv.includes("--graph")) {
