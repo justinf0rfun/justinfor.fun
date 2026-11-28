@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useReducer, useRef, useState, type PointerEvent } from "react";
 import { createPortal } from "react-dom";
 import { animate, AnimatePresence, LayoutGroup, motion, useReducedMotion } from "motion/react";
+import { lockDocumentScroll, lockInert } from "../lib/document-locks";
 import { chatReducer, FOLLOW_UPS, initialChatState } from "../lib/home-chat";
 import { mountSayHiGuide } from "../scripts/say-hi-guide";
 import "./HomeChat.css";
@@ -72,10 +73,7 @@ export default function HomeChat() {
     if (!dock) return;
     const wrap = dock.parentElement!;
     const controls = dock.querySelector<HTMLElement>(".dock-controls")!;
-    const main = document.querySelector<HTMLElement>(".home-content")!;
-    const root = document.documentElement;
-    const overflow = root.style.overflow;
-    const wasInert = main.inert;
+    let releaseBackground: (() => void) | undefined;
     let width = window.innerWidth;
     const measureAnchor = (resized = false) => {
       const anchor = resized ? window.innerHeight - 38 : Math.min(wrap.getBoundingClientRect().bottom, window.innerHeight - 16);
@@ -93,8 +91,12 @@ export default function HomeChat() {
       measureAnchor();
       dock.dataset.chatOpen = String(open);
       wrap.dataset.chatOpen = String(open);
-      controls.inert = open;
-      if (open) { main.inert = true; root.style.overflow = "hidden"; }
+      if (open) {
+        const releaseControls = lockInert(controls);
+        const releaseMain = lockInert(document.querySelector<HTMLElement>(".home-content"));
+        const releaseScroll = lockDocumentScroll();
+        releaseBackground = () => { releaseMain(); releaseScroll(); releaseControls(); };
+      }
       window.addEventListener("resize", resize);
     } else {
       dragAnimation.current?.stop();
@@ -103,8 +105,7 @@ export default function HomeChat() {
     window.dispatchEvent(new CustomEvent("home-chat-change", { detail: mobile && open }));
     return () => {
       window.removeEventListener("resize", resize);
-      if (mobile && open) { main.inert = wasInert; root.style.overflow = overflow; }
-      controls.inert = false;
+      releaseBackground?.();
       delete dock.dataset.chatOpen;
       delete wrap.dataset.chatOpen;
       dock.style.removeProperty("--dock-rest-width");

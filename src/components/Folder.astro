@@ -232,6 +232,7 @@ const back = `M0,26 A26,26 0 0 1 26,0 L154,0 A26,26 0 0 1 180,26
 <script>
   import { animate } from "motion";
   import { folderHover } from "../lib/folder-hover";
+  import { lockDocumentScroll, lockInert } from "../lib/document-locks";
   import { createProjectsTransition } from "../scripts/projects-transition";
   import {
     createWritingTransition,
@@ -283,6 +284,8 @@ const back = `M0,26 A26,26 0 0 1 26,0 L154,0 A26,26 0 0 1 180,26
     memory: boolean;
     writing: boolean;
     xBookmarks: boolean;
+    releaseScroll: () => void;
+    releaseMemoryHome?: () => void;
   } | null = null;
 
   /* ------------------------------------------------------------------ */
@@ -557,7 +560,7 @@ const back = `M0,26 A26,26 0 0 1 26,0 L154,0 A26,26 0 0 1 180,26
     memoryOverlay.classList.add("is-carrying", "is-open");
     memoryOverlay.setAttribute("aria-hidden", "false");
     memoryOverlay.inert = false;
-    if (memoryHome) memoryHome.inert = true;
+    if (memoryHome) openingStage.releaseMemoryHome = lockInert(memoryHome);
     memoryOverlay.querySelector<HTMLElement>("[data-memory-close]")?.focus({ preventScroll: true });
     memoryOverlay.dispatchEvent(new Event("memory-layout"));
     const land = () => {
@@ -612,6 +615,7 @@ const back = `M0,26 A26,26 0 0 1 26,0 L154,0 A26,26 0 0 1 180,26
     const memory = c.folder.dataset.layout === "memory";
     const writing = c.folder.dataset.layout === "writing";
     const xBookmarks = c.folder.dataset.layout === "x-bookmarks";
+    if (push) history.pushState({ folder: slug }, "", `/${slug}`);
     stage = {
       slug,
       c,
@@ -622,10 +626,9 @@ const back = `M0,26 A26,26 0 0 1 26,0 L154,0 A26,26 0 0 1 180,26
       memory,
       writing,
       xBookmarks,
+      releaseScroll: lockDocumentScroll(),
     };
 
-    if (push) history.pushState({ folder: slug }, "", `/${slug}`);
-    document.documentElement.style.overflow = "hidden";
     c.folder.classList.add("is-stage", "is-scaled");
 
     /* Hand each card from the %-based hover system to the px-based stage at
@@ -662,7 +665,7 @@ const back = `M0,26 A26,26 0 0 1 26,0 L154,0 A26,26 0 0 1 180,26
     const { c } = stage;
     const memoryReduced = stage.memory && !memoryMotion.matches;
 
-    document.documentElement.style.overflow = "";
+    stage.releaseScroll();
     // Radius starts easing back now, in step with the shrink about to start —
     // not after it, once the cards have already landed.
     c.folder.classList.remove("is-scaled");
@@ -803,7 +806,7 @@ const back = `M0,26 A26,26 0 0 1 26,0 L154,0 A26,26 0 0 1 180,26
     c.items.forEach((item, i) => animate(item, c.closedPct(i), instant));
     c.folder.classList.remove("is-stage");
     if (stage.memory && memoryHome) {
-      memoryHome.inert = false;
+      stage.releaseMemoryHome?.();
       c.folder.focus({ preventScroll: true });
     }
     stage = null;

@@ -2,6 +2,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { SendButton, type SendStatus } from "./email-composer/SendButton";
+import { lockDocumentScroll, lockInert } from "../lib/document-locks";
 import { emailPaperPose, hasEmailDraft, hasText, isEmailAddress, MAX_EMAIL_LENGTH, MAX_MESSAGE_LENGTH, MAX_SUBJECT_LENGTH } from "../lib/email-composer";
 import "./email-composer/composer.css";
 
@@ -168,14 +169,11 @@ export default function HomeEmail() {
   useLayoutEffect(() => {
     if (!isComposing || !sheet) return;
     const main = document.querySelector<HTMLElement>(".home-content"), dock = document.querySelector<HTMLElement>(".home-dock");
-    const overflow = document.documentElement.style.overflow, mainInert = main?.inert, dockInert = dock?.inert;
-    document.documentElement.style.overflow = "hidden";
-    if (main) main.inert = true;
-    if (dock) dock.inert = true;
+    const releaseScroll = lockDocumentScroll();
+    const releaseMain = lockInert(main);
+    const releaseDock = lockInert(dock);
     return () => {
-      document.documentElement.style.overflow = overflow;
-      if (main) main.inert = !!mainInert;
-      if (dock) dock.inert = !!dockInert;
+      releaseScroll(); releaseMain(); releaseDock();
     };
   }, [isComposing, sheet]);
 

@@ -1,6 +1,7 @@
 import { mountRecordRack } from "./record-rack";
 import { mountMusicPreviews, pauseMusicPreviews } from "./music-preview";
 import { INITIAL_RECORD, clampRecord } from "../lib/record-rack";
+import { lockDocumentScroll, lockInert } from "../lib/document-locks";
 
 export function mountMusicPage(page: HTMLElement) {
   const overlay=page.dataset.musicStage==="overlay";
@@ -57,10 +58,9 @@ export function mountMusicPage(page: HTMLElement) {
     clearTimeout(returning);delete page.dataset.musicReturning;
     if(push)history.pushState({folder:"music"},"","/music");
     if(!restore) {
-      const inert=main?.inert,overflow=document.documentElement.style.overflow;
-      restore=()=>{if(main)main.inert=!!inert;document.documentElement.style.overflow=overflow;};
+      const releaseMain=lockInert(main),releaseScroll=lockDocumentScroll();
+      restore=()=>{releaseMain();releaseScroll();};
     }
-    if(main)main.inert=true;document.documentElement.style.overflow="hidden";
     page.classList.add("is-open");page.classList.remove("is-closing");page.setAttribute("aria-hidden","false");page.inert=false;
     mini.setActive(false);mini.root.style.visibility="hidden";
     if(!mediaInRack){swapMotionArtwork();mediaInRack=true;}

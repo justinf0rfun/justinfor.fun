@@ -40,6 +40,13 @@ async function homeCovered(page, covered) {
     document.querySelector("[data-ride-coupon]").dataset.covered === String(covered), covered);
 }
 
+async function documentLocks(page) {
+  return page.evaluate(() => ({
+    overflow: document.documentElement.style.overflow,
+    homeInert: document.querySelector(".home-content").inert,
+  }));
+}
+
 async function closeAndTraverse(page, parent, steps) {
   await page.evaluate(steps => {
     const paths = window.folderSmokePaths = [];
@@ -176,6 +183,64 @@ try {
     await mobile.waitForURL(url => url.pathname === "/");
     await mobile.locator('[data-folder="thoughts"]').waitFor({ state: "visible" });
     console.log(`${name}: direct page and real Home link`);
+  }
+
+  for (const slug of ["projects", "music"]) {
+    const overlay = `[data-${slug}-stage="overlay"]`;
+    const opened = async () => {
+      await mobile.waitForURL(url => url.pathname === `/${slug}`);
+      await mobile.locator(`${overlay}.is-open[aria-hidden="false"]:not([inert])`).waitFor({ state: "visible" });
+      if (slug === "projects") {
+        await mobile.locator(`${overlay}[data-project-state="open"]`).waitFor({ state: "visible" });
+        await mobile.locator('[data-folder="projects"].is-stage.is-landed').waitFor({ state: "attached" });
+      } else {
+        await mobile.locator(`${overlay} [data-record-camera][data-morph]`).waitFor({ state: "detached" });
+      }
+    };
+    const closed = async () => {
+      await mobile.waitForURL(url => url.pathname === "/");
+      await mobile.locator(`${overlay}[aria-hidden="true"][inert]:not(.is-open)`).waitFor({ state: "attached" });
+      await mobile.locator(slug === "projects"
+        ? '[data-folder="projects"]:not(.is-stage)'
+        : '[data-record-rack="compact"]').waitFor({ state: "visible" });
+    };
+
+    if (slug === "music") await mobile.locator('[data-record-rack="compact"][data-record-renderer]').waitFor({ state: "attached" });
+    await mobile.locator(slug === "projects" ? '[data-folder="projects"]' : '[data-music-entry] .music-crate-title').tap();
+    await opened();
+    await mobile.locator(`${overlay} button[data-${slug}-close]`).tap();
+    await closed();
+    await mobile.locator("[data-home-chat-trigger]:enabled").tap();
+    await mobile.locator('#home-chat[data-open="true"][aria-modal="true"]').waitFor({ state: "visible" });
+    await mobile.waitForFunction(() => matchMedia("(max-width: 1023px)").matches &&
+      document.querySelector(".home-dock").dataset.chatOpen === "true");
+    assert.deepEqual(await documentLocks(mobile), { overflow: "hidden", homeInert: true }, "Modal Chat acquires both locks");
+    await mobile.evaluate(() => history.forward());
+    await opened();
+    await mobile.locator('#home-chat[data-open="true"][aria-modal="true"]').waitFor({ state: "attached" });
+    assert.deepEqual(await documentLocks(mobile), { overflow: "hidden", homeInert: true }, `${slug} and Chat are both active`);
+
+    if (slug === "music") {
+      await mobile.setViewportSize({ width: 1366, height: 900 });
+      await mobile.waitForFunction(() => !matchMedia("(max-width: 1023px)").matches &&
+        document.querySelector("#home-chat").dataset.open === "true" &&
+        document.querySelector("#home-chat").getAttribute("aria-modal") === "false" &&
+        !document.querySelector(".home-dock").hasAttribute("data-chat-open"));
+      await opened();
+      assert.deepEqual(await documentLocks(mobile), { overflow: "hidden", homeInert: true }, "Music keeps both locks after Chat becomes nonmodal");
+    }
+
+    await mobile.evaluate(() => history.back());
+    await closed();
+    await mobile.locator(`#home-chat[data-open="true"][aria-modal="${slug === "projects"}"]`).waitFor({ state: "visible" });
+    assert.deepEqual(await documentLocks(mobile), slug === "projects"
+      ? { overflow: "hidden", homeInert: true }
+      : { overflow: "", homeInert: false },
+    slug === "projects" ? "Closing Projects preserves modal Chat's locks" : "Closing Music restores Home without stale locks");
+    await mobile.locator('#home-chat .home-chat-close').tap();
+    await mobile.locator('#home-chat[data-open="false"]').waitFor({ state: "attached" });
+    assert.deepEqual(await documentLocks(mobile), { overflow: "", homeInert: false }, "Home is unlocked after the last owner releases");
+    console.log(`${slug}: overlapping Chat locks survive until their final owner releases`);
   }
   assert.deepEqual(mobileErrors, []);
   console.log(`Browser smoke passed: hydrated Chat, desktop overlays and mobile native navigation. Chromium ${browser.version()}.`);

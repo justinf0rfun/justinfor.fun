@@ -4,6 +4,7 @@ import { useReducedMotion } from "motion/react";
 import DotsCharacter from "./DotsCharacter";
 import MomentsTimeline from "./MomentsTimeline";
 import { momentCharacters, previewMoments } from "../data/moments";
+import { lockDocumentScroll, lockInert } from "../lib/document-locks";
 import { flightTransform, momentsPlacement } from "../lib/home-moments";
 import "./HomeMoments.css";
 
@@ -189,13 +190,12 @@ export default function HomeMoments() {
     const main = document.querySelector<HTMLElement>(".home-content");
     const controls = [...(dock.current?.querySelectorAll<HTMLElement>(".dock-controls > *") ?? [])].filter(element => !element.matches("[data-home-moments-trigger]"));
     if (!main) return;
-    const previous = main.inert, overflow = document.documentElement.style.overflow;
-    const inert = controls.map(element => element.inert);
-    main.inert = true; document.documentElement.style.overflow = "hidden";
-    controls.forEach(element => { element.inert = true; });
+    const releaseMain = lockInert(main);
+    const releaseScroll = lockDocumentScroll();
+    const releaseControls = controls.map(lockInert);
     restoreBackground.current = () => {
-      main.inert = previous; document.documentElement.style.overflow = overflow;
-      controls.forEach((element, i) => { element.inert = inert[i]; });
+      releaseMain(); releaseScroll();
+      releaseControls.forEach(release => release());
     };
   }, [phase, placement?.mode]);
 
