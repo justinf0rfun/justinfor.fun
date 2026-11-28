@@ -56,6 +56,15 @@ async function readRecentXml(response) {
   }
 }
 
+function newestByLink(articles) {
+  const seen = new Set();
+  return articles.sort((a, b) => b.date.localeCompare(a.date)).filter(({ link }) => {
+    if (seen.has(link)) return false;
+    seen.add(link);
+    return true;
+  });
+}
+
 export async function readEngineeringSource(source, fetchFeed = fetch, now = Date.now()) {
   const response = await fetchFeed(source.url, {
     headers: {
@@ -69,7 +78,6 @@ export async function readEngineeringSource(source, fetchFeed = fetch, now = Dat
     (body) => body.length > 768 ? "" : body);
   const feed = await new Parser({ customFields: { item: ["published"] } }).parseString(xml);
   const articles = [];
-  const links = new Set();
   for (const item of feed.items) {
     const title = typeof item.title === "string" ? item.title.trim() : "";
     const timestamp = Date.parse(item.published ?? item.isoDate ?? item.pubDate);
@@ -78,13 +86,11 @@ export async function readEngineeringSource(source, fetchFeed = fetch, now = Dat
     try { url = new URL(item.link, response.url || source.url); } catch { continue; }
     if (url.protocol !== "https:" && url.protocol !== "http:") continue;
     url.hash = "";
-    if (links.has(url.href)) continue;
-    links.add(url.href);
     const summary = typeof item.contentSnippet === "string" ? item.contentSnippet.replace(/\s+/g, " ").trim().slice(0, 280) : "";
     articles.push({ source: source.name, title, link: url.href, date: new Date(timestamp).toISOString(), ...(summary ? { summary } : {}) });
   }
   if (!articles.length) throw new Error("RSS has no dated articles");
-  return articles.sort((a, b) => b.date.localeCompare(a.date)).slice(0, ARTICLES_PER_SOURCE);
+  return newestByLink(articles).slice(0, ARTICLES_PER_SOURCE);
 }
 
 function isCachedArticle(article, sourceName, now) {
@@ -113,16 +119,10 @@ function validateSnapshot(raw, now) {
 }
 
 function mergeEngineeringArticles(snapshot, now) {
-  const seen = new Set();
-  return engineeringSources.map(({ id }) => snapshot[id])
+  const articles = engineeringSources.map(({ id }) => snapshot[id])
     .filter((entry) => entry && now - entry.fetchedAt < RETAIN)
-    .flatMap(({ articles }) => articles)
-    .sort((a, b) => b.date.localeCompare(a.date))
-    .filter(({ link }) => {
-      if (seen.has(link)) return false;
-      seen.add(link);
-      return true;
-    });
+    .flatMap(({ articles }) => articles);
+  return newestByLink(articles);
 }
 
 function refreshSources(snapshot, due, cache, now, reader) {

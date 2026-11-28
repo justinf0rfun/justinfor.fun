@@ -24,6 +24,19 @@ test("RSS normalization filters unsafe links and dates, then sorts valid results
   });
 });
 
+test("a feed keeps the newest version of a normalized link even when the older entry comes first", async () => {
+  const xml = `<?xml version="1.0"?><rss version="2.0"><channel><title>Example</title>
+    <item><title>Older version</title><link>/post#old</link><pubDate>Tue, 17 Nov 2026 20:01:00 GMT</pubDate></item>
+    <item><title>Separate post</title><link>/another</link><pubDate>Wed, 18 Nov 2026 20:01:00 GMT</pubDate></item>
+    <item><title>Newer version</title><link>/post#new</link><pubDate>Wed, 25 Nov 2026 08:00:00 GMT</pubDate></item>
+    </channel></rss>`;
+  const entries = await readEngineeringSource(source, response(xml), now);
+  assert.deepEqual(entries.map(({ title, link }) => [title, link]), [
+    ["Newer version", "https://blog.cloudflare.com/post"],
+    ["Separate post", "https://blog.cloudflare.com/another"],
+  ]);
+});
+
 test("a large Atom feed keeps recent entries and their published dates", async () => {
   const entries = Array.from({ length: 10 }, (_, i) => `<entry><title>Post ${i}</title><id>post${i}</id><link href="https://example.org/${i}" />
     <published>2026-11-${25 - i}T09:00:00Z</published><updated>2026-11-25T12:00:00Z</updated>
