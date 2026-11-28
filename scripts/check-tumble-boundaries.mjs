@@ -1,13 +1,7 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { stripTypeScriptTypes } from "node:module";
-import { runInNewContext } from "node:vm";
 import test from "node:test";
 import Matter from "matter-js";
-
-// Exercise the shipped controller and physics, with only browser plumbing stubbed.
-const source = readFileSync(new URL("../src/components/react-bits/tumble-wall.tsx", import.meta.url), "utf8");
-const controllerSource = stripTypeScriptTypes(source.slice(source.indexOf("// Matter.js"), source.indexOf("const shadowOf")));
+import { createWall } from "../src/components/react-bits/tumble-wall-controller.ts";
 
 function element() {
   const events = new Map();
@@ -23,7 +17,7 @@ function element() {
   };
 }
 
-function wall({ width = 720, height = 112, count = 10, random = 0.000001, ...overrides } = {}) {
+function wall(t, { width = 720, height = 112, count = 10, random = 0.000001, ...overrides } = {}) {
   let engine;
   let time = 0;
   let nextFrame = 0;
@@ -39,9 +33,7 @@ function wall({ width = 720, height = 112, count = 10, random = 0.000001, ...ove
     setPointerCapture() {}, hasPointerCapture: () => false, releasePointerCapture() {},
   };
   const settings = { items: nodes.map(() => ({ title: "test" })), count, shape: "square", size: 46, sizeVariance: 0.08, fill: 0.45, radius: 12, frame: "none", frameWidth: 6, showTitles: false, hoverScale: 1.08, gravity: 1, gravityX: 0, bounce: 0.32, friction: 0.3, airFriction: 0.012, spin: 0.5, drift: 0, entrance: "rain", stagger: 55, draggable: true, dragStiffness: 0.2, throwStrength: 1, popForce: 1, contain: true, paused: false, reduced: false, ...overrides };
-  const createWall = runInNewContext(`${controllerSource}\ncreateWall`, {
-    Matter: { ...Matter, Engine: { ...Matter.Engine, create(options) { engine = Matter.Engine.create(options); return engine; } } },
-    Math: Object.assign(Object.create(Math), { random: () => random }),
+  const globals = {
     document, window, performance: { now: () => time },
     requestAnimationFrame: (callback) => { frames.set(++nextFrame, callback); return nextFrame; },
     cancelAnimationFrame: (id) => frames.delete(id),
@@ -51,8 +43,32 @@ function wall({ width = 720, height = 112, count = 10, random = 0.000001, ...ove
       observe() { this.callback([{ isIntersecting: true, intersectionRatio: 1 }]); }
       disconnect() {}
     },
+  };
+  const restoreGlobals = Object.entries(globals).map(([name, value]) => {
+    const previous = Object.getOwnPropertyDescriptor(globalThis, name);
+    Object.defineProperty(globalThis, name, { configurable: true, writable: true, value });
+    return () => {
+      if (previous) Object.defineProperty(globalThis, name, previous);
+      else delete globalThis[name];
+    };
   });
-  const controller = createWall(stage, element(), { current: settings }, { current() {} });
+  let controller, destroyed = false;
+  // Dispose the wall before removing the browser globals it uses for cleanup.
+  const destroy = () => {
+    if (destroyed) return;
+    destroyed = true;
+    try { controller?.destroy(); }
+    finally { restoreGlobals.forEach(restore => restore()); }
+  };
+  t.after(destroy);
+  const createEngine = Matter.Engine.create;
+  const engineMock = t.mock.method(Matter.Engine, "create", options => {
+    engine = createEngine(options);
+    return engine;
+  });
+  const randomMock = t.mock.method(Math, "random", () => random);
+  try { controller = createWall(stage, element(), { current: settings }, { current() {} }); }
+  finally { engineMock.mock.restore(); randomMock.mock.restore(); }
   function advance(ticks) {
     for (let i = 0; i < ticks; i++) {
       time += 1000 / 60;
@@ -64,7 +80,7 @@ function wall({ width = 720, height = 112, count = 10, random = 0.000001, ...ove
   function pointer(type, node, x, y) {
     stage.dispatch(type, { target: node, isPrimary: true, pointerType: "mouse", pointerId: 1, button: 0, clientX: x, clientY: y });
   }
-  return { engine, nodes, advance, pointer, controller, settings };
+  return { engine, nodes, advance, pointer, controller, settings, destroy };
 }
 
 for (const { name, ticks = 25, width = 720, height = 112, gravity = 1, gravityX = 0, contain = true, paused = false } of [
@@ -77,8 +93,8 @@ for (const { name, ticks = 25, width = 720, height = 112, gravity = 1, gravityX 
   { name: "from the right", width: 112, height: 720, gravity: 0, gravityX: -1 },
   { name: "while paused", paused: true },
 ]) {
-  test(`respect containment when dragging ${name}`, () => {
-    const scene = wall({ width, height, gravity, gravityX, contain });
+  test(`respect containment when dragging ${name}`, (t) => {
+    const scene = wall(t, { width, height, gravity, gravityX, contain });
     scene.advance(ticks);
     const bodies = Matter.Composite.allBodies(scene.engine.world).filter((body) => !body.isStatic);
     const node = scene.nodes[1];
@@ -112,13 +128,12 @@ for (const { name, ticks = 25, width = 720, height = 112, gravity = 1, gravityX 
     const settled = Matter.Composite.allBodies(scene.engine.world).filter((body) => !body.isStatic);
     assert.equal(settled.length, 10, "Every icon must finish entering");
     assert.ok(settled.every((b) => b.bounds.min.x >= -2 && b.bounds.min.y >= -2 && b.bounds.max.x <= width + 2 && b.bounds.max.y <= height + 2), "All icons must settle inside the container");
-    scene.controller.destroy();
     assert.equal(clearance >= 0, contain, `Unexpected containment during the first throw: clearance=${clearance.toFixed(2)}`);
   });
 }
 
-test("settled state waits for landing and changes when icons move again", () => {
-  const scene = wall({ width: 390 });
+test("settled state waits for landing and changes when icons move again", (t) => {
+  const scene = wall(t, { width: 390 });
   assert.equal(scene.controller.isSettled(), false);
   scene.advance(1);
   assert.equal(scene.controller.isSettled(), false);
@@ -126,17 +141,16 @@ test("settled state waits for landing and changes when icons move again", () => 
   assert.equal(scene.controller.isSettled(), true);
   scene.controller.shake();
   assert.equal(scene.controller.isSettled(), false);
-  scene.controller.destroy();
+  scene.destroy();
   assert.equal(scene.controller.isSettled(), false);
 });
 
-test("resting icons finish entering despite small collision overlap", () => {
-  const scene = wall({ width: 390 });
+test("resting icons finish entering despite small collision overlap", (t) => {
+  const scene = wall(t, { width: 390 });
   scene.advance(600);
   const bodies = Matter.Composite.allBodies(scene.engine.world).filter((body) => !body.isStatic);
   assert.equal(bodies.length, 10);
   assert.ok(bodies.every((body) => body.collisionFilter.category === 1), "An edge overlap must not leave the entrance active forever");
-  scene.controller.destroy();
 });
 
 for (const { name, changes } of [
@@ -145,8 +159,8 @@ for (const { name, changes } of [
   { name: "upward", changes: [{ gravityX: 0, gravity: -1 }] },
   { name: "rapidly changing", changes: [{ gravityX: 1, gravity: 0 }, { gravityX: 0, gravity: 0 }, { gravityX: 0, gravity: -1 }] },
 ]) {
-  test(`finish rain and apply ${name} gravity requested during entrance`, () => {
-    const scene = wall({ width: 390 });
+  test(`finish rain and apply ${name} gravity requested during entrance`, (t) => {
+    const scene = wall(t, { width: 390 });
     for (const change of changes) {
       scene.advance(1);
       Object.assign(scene.settings, change);
@@ -162,13 +176,12 @@ for (const { name, changes } of [
     assert.equal(scene.engine.gravity.y, target.gravity);
     if (target.gravityX > 0) assert.ok(bodies.reduce((sum, body) => sum + body.position.x, 0) / bodies.length > 195, "Icons must settle toward the right edge");
     if (target.gravity < 0) assert.ok(bodies.reduce((sum, body) => sum + body.position.y, 0) / bodies.length < 56, "Icons must settle toward the top edge");
-    scene.controller.destroy();
   });
 }
 
-test("release deferred gravity when a randomized pile rests across the entrance", () => {
+test("release deferred gravity when a randomized pile rests across the entrance", (t) => {
   for (const random of [0, 0.11, 0.37, 0.93]) {
-    const scene = wall({ width: 390, random });
+    const scene = wall(t, { width: 390, random });
     scene.advance(1);
     scene.settings.gravity = -1;
     scene.controller.sync();
@@ -178,6 +191,6 @@ test("release deferred gravity when a randomized pile rests across the entrance"
     assert.ok(bodies.every((body) => body.collisionFilter.category === 1), `Entrance must finish for random=${random}`);
     assert.ok(bodies.every((body) => body.bounds.min.x >= -2 && body.bounds.min.y >= -2 && body.bounds.max.x <= 392 && body.bounds.max.y <= 114), `All icons must be contained for random=${random}`);
     assert.equal(scene.engine.gravity.y, -1, "Tilt must take effect after the entrance finishes");
-    scene.controller.destroy();
+    scene.destroy();
   }
 });
