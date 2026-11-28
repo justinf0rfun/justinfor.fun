@@ -247,3 +247,62 @@ resizing to desktop during Music could release both locks, then Music
 restored stale values on Home. Both paths now have checked-in browser
 regressions. Node checks cover release order, repeated release and
 preexisting inline state.
+
+## 17 · Enforce the catalog boundary along dependency paths
+
+The architecture check follows catalog imports through intermediate
+modules. It reports the path to a forbidden UI or runtime entry point.
+A three-file fixture passed the direct-edge rule and failed with the
+new check. The current application graph passes.
+
+## 18 · Give Folder cards and flights explicit variants
+
+Card authors choose photo, logo or note and supply the required content.
+Shape defaults still follow the item's position. There is no longer a
+runtime guess based on field names or a cast that makes the rendered
+payload optional.
+
+Folder keeps one layout per active stage and uses a common source and
+return dispatch for Projects, Writing and Finds. Each implementation
+keeps its own clone geometry, phase and focus. Uses prepares a live
+shelf and Memory carries real photos toward transformed targets. Moving
+those sequences into the clone interface would expose mutable stage
+state or change their handoff. They keep their original-node paths.
+
+## 19 · Let the Finds transition own its closing signal
+
+The transition publishes one overlay-local closing notification after
+its synchronous return setup. The reader and tab subscribe through the
+same helper, so they reset before the visible surface finishes leaving.
+Standalone Finds retains its own reader and Escape behavior.
+
+Finds and Uses checks now import the production modules. The Finds
+test passes unordered saved records through the same sorting and
+editorial projection used by the live cabinet. The previous test
+evaluated rewritten source and bypassed the saved-record sorter.
+
+## 20 · Validate remote calendars and publishing inputs at their boundaries
+
+The calendar loader uses one shape check for KV and provider responses.
+Malformed snapshots and invalid or future timestamps take the existing
+cold-refresh path. Valid v1 snapshots keep their payloads. A malformed
+upstream response cannot overwrite the last valid version.
+
+The Memory publisher checks months, dimensions and the public URL
+prefix before staging or sending anything. Public prefixes support
+HTTP(S), a path and an explicit port. Credentials, queries and fragments
+would make the published URL unsuitable as a public prefix. Dry-run
+and publishing continue to share their validation and upload plan.
+
+## 21 · Let native lazy loading wait for the Uses shelf
+
+The closed overlay applies `display: none` only to its lazy photos.
+Its layout anchors, eager preview artwork and React hydration remain
+available for the flight. Opening the existing surface allows the
+browser to load the lazy photos. The standalone shelf has the same
+server-rendered image markup and loading instructions.
+
+Removing source attributes would introduce a new media activation
+path. Deferring hydration would also introduce readiness coordination
+for the first flight. The scoped CSS change reuses the existing
+surface state and native image loading. [Browser-level image lazy loading](https://web.dev/articles/browser-level-image-lazy-loading)

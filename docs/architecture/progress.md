@@ -170,3 +170,50 @@ reversed morph.
   inline overflow values and priorities, and independently locked inert
   targets. `pnpm verify` passed 229 checks, built 27 pages and preserved
   all 41 warm dependency files.
+
+## Round 7 · Collection contracts, input validation and cold shelf loading
+
+| Commit | Completed change |
+| --- | --- |
+| `06831f9` | Catalog checks follow local dependency paths to runtime entry points and report the full path. |
+| `92a685b` | Folder card kinds and required content are explicit in the catalog and renderer. |
+| `cc05eb0` | Folder uses one active layout and one handoff for the three clone-based transitions. |
+| `f4d36ac` | Finds' transition emits one closing notification for its reader and pull tab. |
+| `a7fdd6e` | Finds and Uses checks run the production data modules. |
+| `94fc72e` | Validates GitHub calendars in KV and at the provider boundary. |
+| `29bc690` | Rejects invalid Memory metadata and public URL prefixes before staging or upload. |
+| `41ab9aa` | Lets native lazy loading hold Uses photos until the overlay opens and covers the policy in Chromium. |
+
+- `pnpm verify` built 27 pages, preserved all 41 warm dependency files and
+  passed 259 checks. The graph covered 192 source files. A temporary
+  three-module fixture proved the old direct-edge boundary passed and
+  the new check reports the forbidden transitive path.
+- Chromium tested a Uses filter change and the return to All with the
+  same Grok SVG, Projects scroll reset and interruption without leftover
+  clones, and Memory returning from the grid and archive. The photo
+  preview restored its thumbnail and scroll, and returning Home restored
+  the folder's focus.
+- Before and after the Finds signaling change, Chromium reset an open
+  reader and a held tab pull during the closing phase while the surface
+  remained visible. Standalone Escape returned to the cabinet at
+  `/x-threads`. A negative control that skipped the production saved-record
+  sorter failed the new catalog check.
+- Local Workerd covered invalid stored calendars and malformed upstream
+  responses as well as the earlier RSS, refresh, timeout and Cron cases.
+  The Memory dry-run still found eight already-published photos and zero
+  pending local assets. Invalid fixture inputs caused zero upload calls.
+- Cold Chromium measured the hidden Uses shelf at 35 exclusive image
+  requests and 2,915,498 received bytes on desktop, and 23 requests and
+  585,228 bytes in the phone viewport. After the CSS change, both
+  viewports recorded zero exclusive Uses requests before opening. All
+  four home preview logos decoded in both. The durable browser smoke
+  verifies the MacBook request starts on opening and decodes after
+  selecting Hardware, the category resets on reopen, and the same image
+  loads on the standalone route.
+
+The cold measurements used local Astro preview. The remaining bundle
+warning includes code loaded by the visible Dock and other renderers
+after startup. Holo's reveal assets, Memory's animated wall and Music's
+cover response are tracked in the backlog with their first-interaction
+contracts. Hosted CI, native Safari and production transfer were outside
+this round's measurements.
