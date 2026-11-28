@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
-import { access, readFile, writeFile } from "node:fs/promises";
-import { basename, resolve } from "node:path";
+import { constants } from "node:fs";
+import { access, mkdtemp, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
+import { basename, dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 
 const args = process.argv.slice(2);
@@ -18,7 +19,8 @@ const { values } = parseArgs({
 
 const manifestPath = resolve("src/data/memories.json");
 const sourceDir = resolve(values["source-dir"]);
-const photos = JSON.parse(await readFile(manifestPath, "utf8"));
+const originalManifest = await readFile(manifestPath, "utf8");
+const photos = JSON.parse(originalManifest);
 const ids = new Set();
 const objectKeys = new Set();
 
@@ -34,65 +36,90 @@ for (const photo of photos) {
   objectKeys.add(photo.objectKey);
 }
 
+const plan = new Map();
+const sources = new Set();
+for (const photo of photos) {
+  const source = resolve(sourceDir, basename(photo.objectKey));
+  const file = await stat(source).catch(error => {
+    if (error.code !== "ENOENT") throw error;
+    return null;
+  });
+  if (!file) {
+    if (!URL.canParse(photo.src)) throw new Error(`Missing source file for photo: ${photo.id}`);
+    continue;
+  }
+  if (!file.isFile()) throw new Error(`Source is not a regular file for photo: ${photo.id}`);
+  if (sources.has(source)) throw new Error(`Duplicate source file for photo ${photo.id}: ${source}`);
+  await access(source, constants.R_OK);
+  sources.add(source);
+  plan.set(photo.id, { source, destination: `${values.bucket}/${photo.objectKey}` });
+}
+
 const wrangler = resolve(
   "node_modules/.bin",
   process.platform === "win32" ? "wrangler.cmd" : "wrangler",
 );
-let uploaded = 0;
-let skipped = 0;
-
-for (const photo of photos) {
-  const source = resolve(sourceDir, basename(photo.objectKey));
-  const sourceExists = await access(source).then(
-    () => true,
-    () => false,
-  );
-  if (!sourceExists) {
-    if (!URL.canParse(photo.src)) throw new Error(`Missing source file for photo: ${photo.id}`);
-    skipped += 1;
-    continue;
-  }
-  const destination = `${values.bucket}/${photo.objectKey}`;
-
-  if (values["dry-run"]) {
-    console.log(`${source} -> r2://${destination}`);
-    uploaded += 1;
-    continue;
+const baseUrl = values["public-base-url"]?.replace(/\/$/, "");
+const temporary = values["public-base-url"] && !values["dry-run"] && plan.size
+  ? await mkdtemp(join(dirname(manifestPath), ".memories-"))
+  : null;
+const replacement = temporary && join(temporary, "memories.json");
+let failureStatus = 0;
+try {
+  if (replacement) {
+    const published = photos.map(photo => plan.has(photo.id)
+      ? { ...photo, src: `${baseUrl}/${photo.objectKey}` }
+      : photo);
+    const mode = (await stat(manifestPath)).mode;
+    await writeFile(replacement, `${JSON.stringify(published, null, 2)}\n`, { mode });
   }
 
-  const result = spawnSync(
-    wrangler,
-    [
-      "r2",
-      "object",
-      "put",
-      destination,
-      "--file",
-      source,
-      "--content-type",
-      "image/jpeg",
-      "--cache-control",
-      "public,max-age=31536000,immutable",
-      "--remote",
-    ],
-    { stdio: "inherit" },
-  );
+  for (const { source, destination } of plan.values()) {
+    if (values["dry-run"]) {
+      console.log(`${source} -> r2://${destination}`);
+      continue;
+    }
 
-  if (result.status !== 0) process.exit(result.status ?? 1);
-  uploaded += 1;
+    const result = spawnSync(
+      wrangler,
+      [
+        "r2",
+        "object",
+        "put",
+        destination,
+        "--file",
+        source,
+        "--content-type",
+        "image/jpeg",
+        "--cache-control",
+        "public,max-age=31536000,immutable",
+        "--remote",
+      ],
+      { stdio: "inherit" },
+    );
+
+    if (result.error) throw result.error;
+    if (result.status !== 0) {
+      failureStatus = result.status ?? 1;
+      break;
+    }
+  }
+
+  if (replacement && !failureStatus) {
+    if (await readFile(manifestPath, "utf8") !== originalManifest) {
+      throw new Error("Memory manifest changed during upload. Review the current manifest before publishing again.");
+    }
+    await rename(replacement, manifestPath);
+  }
+} finally {
+  if (temporary) await rm(temporary, { recursive: true, force: true });
 }
 
-if (values["public-base-url"] && !values["dry-run"]) {
-  const baseUrl = values["public-base-url"].replace(/\/$/, "");
-  const published = photos.map((photo) => ({
-    ...photo,
-    src: `${baseUrl}/${photo.objectKey}`,
-  }));
-  await writeFile(manifestPath, `${JSON.stringify(published, null, 2)}\n`);
-}
+if (failureStatus) process.exit(failureStatus);
 
+const skipped = photos.length - plan.size;
 console.log(
   values["dry-run"]
-    ? `Validated ${photos.length} photos: ${uploaded} pending, ${skipped} already published.`
-    : `Published ${uploaded} photos to bucket ${values.bucket}; skipped ${skipped} existing photos.`,
+    ? `Validated ${photos.length} photos: ${plan.size} pending, ${skipped} already published.`
+    : `Published ${plan.size} photos to bucket ${values.bucket}; skipped ${skipped} existing photos.`,
 );

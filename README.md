@@ -46,9 +46,11 @@ manifest URLs together:
 pnpm memory:upload -- --public-base-url https://media.justinfor.fun
 ```
 
-The command validates duplicate IDs, object keys, month values, dimensions, and
-source files before uploading. It rewrites manifest URLs only after every R2
-upload succeeds.
+The command validates IDs, object keys, month values, dimensions, and source
+files before uploading. Each upload needs its own filename in the export
+directory. When given a public base URL, the command prepares a replacement
+manifest before uploading and installs it after every upload succeeds. Only
+the uploaded records get new URLs.
 
 ## Getting Started
 
