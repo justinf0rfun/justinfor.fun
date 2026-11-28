@@ -88,7 +88,28 @@ require their own verification.
   current build still reports the Books scoped-selector and bundle-size
   diagnostics.
 
-The generic Carousel and Folder stage were traced across routes, DOM
-consumers and existing checks. Their deletion requires a hydrated matrix
-for the five specialized overlays because those still use shared stage
-geometry, focus and history. The [backlog](backlog.md) records the migration.
+## Round 4 · Collection stages and jacket readiness
+
+| Commit | Completed change |
+| --- | --- |
+| `1cada0f` | Removed the unused generic Carousel and Folder stage. All collection layouts are explicit, and the six direct showcases have a rendered route contract. |
+| `c870955` | Routed eager, loaded and cloned jacket images through one reveal operation. Removed the redundant scoped selector. |
+
+The same Chromium probe passed before and after deletion. Each of the
+five desktop overlays opened from Home, settled, closed through its Home
+control in the same document, and handled Back and Forward. Mobile
+Thoughts used a new document, and all six direct routes and their Home
+links survived a cache-bypassed reload. Homepage chat hydrated and the
+old carousel, template and stage were absent.
+
+The Books probe covered a delayed cover, image failure with visible
+fallback lettering, on-demand loading, and opening and closing a detail
+with a cached cover. `pnpm verify` built 27 pages, preserved all 41 active
+Vite dependency files, and passed 226 checks. The scoped-selector
+diagnostic is gone. The client chunk-size diagnostic remains.
+
+A separate history probe reproduced a URL and overlay mismatch. Forward
+arrived during the Projects return flight, and the final URL was
+`/projects` with the overlay closed and inert. The ordinary Back and
+Forward sequence passed. The [backlog](backlog.md) records this
+reproduction for the navigation ownership migration.

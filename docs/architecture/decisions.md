@@ -141,3 +141,31 @@ Music uses the existing record rack and track catalog for its compact and full
 views. The old photo-card projection and its video branch had no render path.
 The contract checks all three rack instances, including moving covers, and
 the selected audio preloads.
+
+## 10 · Give every collection an explicit showcase
+
+The six configured collections already render feature-owned showcases in
+their routes and on the homepage. The generic route fallback and temporary
+stage were unreachable through their layouts. Removing that pair also
+removed its duplicate template, keyboard handlers and data attributes.
+Folder still owns hover and the shared flight and navigation handoff. The
+individual showcases still own content and their return controls.
+
+Keeping a generic showcase as a future extension would preserve a
+second animation and accessibility path without a caller. Replacing the
+entire Folder controller would change the five working flights. Requiring
+a supported layout and retaining the existing dispatch keeps new unsupported
+layouts visible at build time. The rendered route contract covers all six
+showcases and a browser probe covers their current entry paths.
+
+## 11 · Reveal a ready book jacket through one operation
+
+`revealBookJacketImage` decides whether art is usable, exposes it and clears
+fallback lettering. The jacket uses it for eager and dynamically inserted
+images through its load handler, and the shelf uses it for cached images
+cloned into a detail. The shelf retains its loading priority and timing.
+
+The cloned detail had set the readiness marker separately and relied
+on a nested scoped CSS selector to hide the lettering. Sharing the reveal
+operation removes that selector and its build diagnostic. A DOM observer
+or another decoded marker would add a second way to resolve the same state.
