@@ -1,5 +1,6 @@
 const CACHE_KEY = "github-contributions:v1";
 const ONE_DAY = 24 * 60 * 60 * 1000;
+let refreshInFlight;
 
 const CONTRIBUTIONS_QUERY = `
   query Contributions($login: String!) {
@@ -26,6 +27,7 @@ const fetchContributions = async (env) => {
 
   const response = await fetch("https://api.github.com/graphql", {
     method: "POST",
+    signal: AbortSignal.timeout(4500),
     headers: {
       Accept: "application/vnd.github+json",
       Authorization: `Bearer ${env.GITHUB_TOKEN}`,
@@ -56,15 +58,34 @@ const fetchContributions = async (env) => {
   };
 };
 
+const refresh = (env) => {
+  refreshInFlight ??= (async () => {
+    const contributions = await fetchContributions(env);
+    try {
+      await env.CONTRIBUTIONS.put(CACHE_KEY, JSON.stringify(contributions));
+      return { contributions };
+    } catch (writeError) {
+      console.warn("Unable to write the GitHub contributions cache", writeError);
+      return { contributions, writeError };
+    }
+  })().finally(() => { refreshInFlight = undefined; });
+  return refreshInFlight;
+};
+
 export const refreshContributions = async (env) => {
-  const contributions = await fetchContributions(env);
-  await env.CONTRIBUTIONS.put(CACHE_KEY, JSON.stringify(contributions));
-  return contributions;
+  const result = await refresh(env);
+  if ("writeError" in result) throw result.writeError;
+  return result.contributions;
 };
 
 export const getContributions = async (env, context) => {
-  const cached = await env.CONTRIBUTIONS.get(CACHE_KEY, "json");
-  if (!cached) return refreshContributions(env);
+  let cached;
+  try {
+    cached = await env.CONTRIBUTIONS.get(CACHE_KEY, "json");
+  } catch (error) {
+    console.warn("Unable to read the GitHub contributions cache", error);
+  }
+  if (!cached) return (await refresh(env)).contributions;
 
   const age = Date.now() - Date.parse(cached.updatedAt);
   if (age > ONE_DAY) context.waitUntil(refreshContributions(env));

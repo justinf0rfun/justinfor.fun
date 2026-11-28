@@ -33,6 +33,7 @@ test("a cold read loads GitHub's calendar and persists the complete response", a
   const [url, options] = upstream.mock.calls[0].arguments;
   assert.equal(url, "https://api.github.com/graphql");
   assert.equal(options.method, "POST");
+  assert.ok(options.signal instanceof AbortSignal);
   assert.deepEqual(options.headers, {
     Accept: "application/vnd.github+json",
     Authorization: "Bearer fixture-token",
@@ -71,17 +72,37 @@ test("a stale read returns immediately and schedules refresh through waitUntil",
 });
 
 test("upstream failures reject cold requests and scheduled refreshes without writing", async (t) => {
-  const { env, context, cache } = fixture(t, null, async () => new Response(null, { status: 503 }));
+  const { env, context, cache, upstream } = fixture(t, null, async () => new Response(null, { status: 503 }));
   await assert.rejects(getContributions(env, context), /GitHub GraphQL request failed: 503/);
   await assert.rejects(refreshContributions(env), /GitHub GraphQL request failed: 503/);
   assert.equal(cache.get.mock.callCount(), 1);
   assert.equal(cache.put.mock.callCount(), 0);
+  assert.equal(upstream.mock.callCount(), 2, "a failed refresh can be retried");
 });
 
-test("a failed cache write rejects the refresh", async (t) => {
-  const { env, cache } = fixture(t);
+test("overlapping requests share a refresh and a failed write only rejects the scheduled caller", async (t) => {
+  const waiting = Promise.withResolvers();
+  const { env, context, cache, upstream } = fixture(t, null, () => waiting.promise);
+  const warnings = t.mock.method(console, "warn", () => {});
   cache.put.mock.mockImplementation(async () => { throw new Error("cache offline"); });
-  await assert.rejects(refreshContributions(env), /cache offline/);
-  assert.equal(cache.get.mock.callCount(), 0);
+  const first = getContributions(env, context);
+  const second = getContributions(env, context);
+  const scheduledFailure = assert.rejects(refreshContributions(env), /cache offline/);
+  waiting.resolve(githubResponse());
+  assert.deepEqual(await Promise.all([first, second]), [result, result]);
+  await scheduledFailure;
+  assert.equal(upstream.mock.callCount(), 1);
+  assert.equal(cache.get.mock.callCount(), 2);
+  assert.equal(cache.put.mock.callCount(), 1);
+  assert.equal(warnings.mock.callCount(), 1);
+  assert.deepEqual(cache.put.mock.calls[0].arguments, [key, JSON.stringify(result)]);
+});
+
+test("a failed cache read can still return and store live contributions", async (t) => {
+  const { env, context, cache, upstream } = fixture(t);
+  t.mock.method(console, "warn", () => {});
+  cache.get.mock.mockImplementation(async () => { throw new Error("cache offline"); });
+  assert.deepEqual(await getContributions(env, context), result);
+  assert.equal(upstream.mock.callCount(), 1);
   assert.deepEqual(cache.put.mock.calls[0].arguments, [key, JSON.stringify(result)]);
 });
