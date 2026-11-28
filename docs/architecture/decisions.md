@@ -169,3 +169,58 @@ The cloned detail had set the readiness marker separately and relied
 on a nested scoped CSS selector to hide the lettering. Sharing the reveal
 operation removes that selector and its build diagnostic. A DOM observer
 or another decoded marker would add a second way to resolve the same state.
+
+## 12 · Reconcile Folder history at the end of the return flight
+
+Folder reads the latest browser location after the return flight completes
+and opens the requested collection when it owns the route. Uses' landing
+completion also checks the identity of the flight. A rapid Back and Forward
+can leave the close in progress without losing the new URL.
+
+A common animation state machine would have to avoid serializing Music's
+reversible morph or taking over its same-URL record history. Keeping the
+pathname reconciliation with Folder fixes the reproduced race while retaining
+the existing animation owners. Chromium exercised the stale-URL reproduction,
+a subsequent Back that supersedes a Forward, and Music's independent morph.
+
+## 13 · Identify active collection overlays by their markup
+
+The six homepage showcases emit one collection overlay marker. Dock and
+ride coupon read the same marker and the existing accessible visibility
+state. Standalone showcases omit it. This removes parallel lists of feature
+selectors and restores Dock hiding for Projects, Thoughts, and Finds.
+
+Using the user-facing CSS classes would bind visibility to feature-specific
+styles. A selector registry would duplicate the overlay inventory between
+CSS and JavaScript. The marker identifies the boundary without owning its
+motion. The SSR checks and browser smoke guard the markup and observed
+coverage for all six overlays.
+
+## 14 · Share calendar refresh work within the Worker isolate
+
+HTTP and Cron callers await one in-flight provider call and KV write per
+isolate. The shared promise resolves to materialized data and the cache
+write outcome. The HTTP route can return valid live data if KV is unavailable.
+Cron and background refresh report failed writes. The promise clears after
+settlement so later requests can retry.
+
+Moving all refreshes to Cron would remove cold-read recovery. A distributed
+coordinator would require a new binding and storage protocol. Local Workerd
+reproduced the duplicate cold fetch and 503s, then verified shared refresh,
+cache recovery, the 4.5-second request timeout, and Cron success and failure.
+The existing API route, freshness, headers, cache key, and schedule still
+apply. Cross-isolate refresh remains separate.
+
+## 15 · Verify hydrated navigation against the built site
+
+`pnpm verify:browser` starts Astro preview on a loopback port and launches
+the Chromium version installed for the pinned Playwright dependency. The
+browser and server close on completion. The script also accepts a loopback
+development origin. CI runs it after the canonical Node checks and the
+separate Workerd checks.
+
+SSR contract and geometry checks cannot observe hydration or the ordering
+of real browser history events. The existing local probe depended on a
+machine-specific browser installation. The checked-in command tests the
+built application with one browser dependency and third-party requests
+blocked. [Playwright browsers](https://playwright.dev/docs/browsers) and [Astro preview API](https://docs.astro.build/en/reference/programmatic-reference/#preview)

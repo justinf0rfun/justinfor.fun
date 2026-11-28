@@ -113,3 +113,34 @@ arrived during the Projects return flight, and the final URL was
 `/projects` with the overlay closed and inert. The ordinary Back and
 Forward sequence passed. The [backlog](backlog.md) records this
 reproduction for the navigation ownership migration.
+
+## Round 5 · History, coverage and calendar refresh
+
+| Commit | Completed change |
+| --- | --- |
+| `f312985` | Folder reconciles the latest history location after a return flight. Uses checks the identity of its landing flight. |
+| `fac83d6` | Six collection overlays share one visibility marker for the Dock and ride coupon. |
+| `961ca11` | GitHub calendar cold reads share refresh work and can serve valid data through cache failure. The local Workerd check exercises the actual API and Cron. |
+
+- `pnpm verify` passed 227 checks, built 27 pages, and preserved all 41 warm
+  development optimizer JavaScript files.
+- Projects and What I Use failed the rapid Back and Forward checks before
+  the navigation change and passed afterward. A production-preview probe
+  also verified that a final Back takes precedence, Music can reverse its
+  in-progress return, and same-URL album history works from the overlay and
+  direct route.
+- The new `pnpm verify:browser` command passed on pinned Chromium 147 against
+  Astro preview. It covers hydrated Chat, desktop history on six overlays,
+  Dock and coupon visibility, and mobile native navigation. The fixture
+  closed its preview after both a passing run and a forced browser launch
+  failure.
+- In local Workerd, two cold requests with a failed KV write went from two
+  upstream calls and two 503s to one upstream call and two successful
+  responses. The check also covers KV recovery, timeout, retry, RSS
+  fallback, and Cron outcomes.
+- Raw and gzip asset inventory distinguished the large lazy Three and
+  vendor chunks from the eager Holo iframe. The backlog records the loading
+  decisions that need measured browser requests and product acceptance.
+
+The browser check is configured in CI. Hosted CI, live provider behavior
+and Safari remain outside these local runs.

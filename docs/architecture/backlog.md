@@ -4,11 +4,9 @@
 
 | Priority | Observed problem | Candidate and acceptance evidence |
 | --- | --- | --- |
-| High | The extracted GitHub calendar still fetches individually for concurrent cold reads. A valid calendar can return 503 when storing it fails. | Use the new module's contract tests as the baseline. Bound upstream calls and distinguish cache-write failures from provider failures. Verify cross-request behavior in Workerd before sharing in-flight I/O. Preserve the endpoint, 24-hour policy, daily refresh, cache key and payload. |
-| Medium | Dock visibility and ride coupon coverage enumerate overlay selectors independently. Three Dock selectors no longer match their showcase markup. Features also restore document overflow and inert state separately. | Verify the overlay matrix in a browser, then introduce one marker for collection overlays and migrate both consumers. Treat shared document locks as a distinct follow-up with overlapping and out-of-order release tests. |
-| High | Chromium reproduced a Projects history race. Forward during the return flight leaves `/projects` over the homepage after the overlay closes. | Subscribe to the Home popstate after opening Projects, click the overlay Home control, and schedule Forward immediately from that event. Compare a desired-route owner with reconciliation after the close. Verify the final URL, overlay, focus and scroll ownership across rapid history changes. Check Music separately and preserve native Books and mobile Thoughts navigation. |
-| Medium | Browser hydration and animation checks still rely on local probes. The Worker smoke currently covers only the RSS routes. | Add a reproducible browser matrix for overlay handoff and history. Extend the local Workerd check when the calendar request and refresh contract is hardened. Keep warm-cache and actual hydration verification. |
-| Medium | Build reports large client chunks. The repository includes licensed or generated rendering code. | Measure which entries load the large chunks. Preserve bundle timing and license provenance. Use concrete request and rendering evidence before reshaping chunks. |
+| High | Folder, Music, mobile Chat, Moments and the email composer independently write root overflow or home-content inert. A snapshot restored out of order can unlock another surface or leave stale state behind. | Compare one owner per shared resource with the current per-surface snapshots. Preserve local panel inert, native dialog modality and each feature's release timing. Test live overlap and out-of-order release, preexisting styles, responsive changes and cancellation. |
+| Medium | Build reports large client chunks. Static analysis found high-cost Three and vendor renderer chunks behind dynamic imports. The Holo iframe starts about 181 KiB gzip of artwork and runtime on Home. | Measure cold browser request timing and preserve artwork provenance. Prototype splitting compact Holo art from interaction-only reveal assets. Check the entrance, early tear, first revealed frame and reset before changing loading behavior. |
+| Medium | Hidden Uses and Finds content hydrates with the homepage. Their uniquely deferrable code contributes about 17 KiB gzip in the measured build. | Compare initial hydration with loading on opening intent. Preserve SSR art, animation targets, first-click handling and history behavior. Verify a browser request difference before adding load coordination. |
 
 ## Decisions requiring confirmation
 
@@ -24,3 +22,6 @@
   require a change to the publishing protocol. The local publisher assumes
   stable source files and a single upload command per worktree. On failure,
   already-uploaded objects may remain and the manifest stays unchanged.
+- Deferring Holo's reveal artwork may affect the first tear when assets
+  are still loading. Preserve the current entrance and first reveal
+  until its loading policy is decided.
