@@ -22,6 +22,21 @@ const CONTRIBUTIONS_QUERY = `
   }
 `;
 
+const isCount = (value) => Number.isSafeInteger(value) && value >= 0;
+
+function isContributionDay(day) {
+  if (typeof day?.color !== "string" || !isCount(day.contributionCount) ||
+      !Number.isInteger(day.weekday) || day.weekday < 0 || day.weekday > 6 ||
+      typeof day.date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(day.date)) return false;
+  const date = new Date(`${day.date}T00:00:00Z`);
+  return Number.isFinite(date.valueOf()) && date.toISOString().slice(0, 10) === day.date;
+}
+
+function isContributionCalendar(calendar) {
+  return isCount(calendar?.totalContributions) && Array.isArray(calendar.weeks) &&
+    calendar.weeks.every(week => Array.isArray(week?.contributionDays) && week.contributionDays.every(isContributionDay));
+}
+
 const fetchContributions = async (env) => {
   if (!env.GITHUB_TOKEN) throw new Error("GITHUB_TOKEN is not configured");
 
@@ -45,9 +60,9 @@ const fetchContributions = async (env) => {
   }
 
   const payload = await response.json();
-  const calendar = payload.data?.user?.contributionsCollection?.contributionCalendar;
-  if (!calendar || payload.errors?.length) {
-    throw new Error(payload.errors?.[0]?.message ?? "GitHub contribution data is missing");
+  const calendar = payload?.data?.user?.contributionsCollection?.contributionCalendar;
+  if (payload?.errors?.length || !isContributionCalendar(calendar)) {
+    throw new Error(payload?.errors?.[0]?.message ?? "GitHub contribution data is missing or invalid");
   }
 
   return {
@@ -85,9 +100,12 @@ export const getContributions = async (env, context) => {
   } catch (error) {
     console.warn("Unable to read the GitHub contributions cache", error);
   }
-  if (!cached) return (await refresh(env)).contributions;
+  const cachedAt = typeof cached?.updatedAt === "string" ? Date.parse(cached.updatedAt) : NaN;
+  const age = Date.now() - cachedAt;
+  if (typeof cached?.username !== "string" || !Number.isFinite(age) || age < 0 || !isContributionCalendar(cached)) {
+    return (await refresh(env)).contributions;
+  }
 
-  const age = Date.now() - Date.parse(cached.updatedAt);
   if (age > ONE_DAY) context.waitUntil(refreshContributions(env));
   return cached;
 };

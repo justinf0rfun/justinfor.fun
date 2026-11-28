@@ -10,8 +10,8 @@ const calendar = {
   weeks: [{ contributionDays: [{ color: "#40c463", contributionCount: 3, date: "2026-11-27", weekday: 5 }] }],
 };
 const result = { username: "fixture", ...calendar, updatedAt: new Date(now).toISOString() };
-const githubResponse = () => Response.json({
-  data: { user: { contributionsCollection: { contributionCalendar: calendar } } },
+const githubResponse = (value = calendar) => Response.json({
+  data: { user: { contributionsCollection: { contributionCalendar: value } } },
 });
 
 function fixture(t, cached = null, respond = async () => githubResponse()) {
@@ -105,4 +105,48 @@ test("a failed cache read can still return and store live contributions", async 
   assert.deepEqual(await getContributions(env, context), result);
   assert.equal(upstream.mock.callCount(), 1);
   assert.deepEqual(cache.put.mock.calls[0].arguments, [key, JSON.stringify(result)]);
+});
+
+test("invalid v1 snapshots become coalesced cold reads", async (t) => {
+  for (const [name, invalid] of [
+    ["unparseable timestamp", { updatedAt: "bad date" }],
+    ["future timestamp", { updatedAt: new Date(now + day).toISOString() }],
+    ["invalid count", { totalContributions: null }],
+    ["missing days", { weeks: [{}] }],
+  ]) {
+    await t.test(name, async (subtest) => {
+      const { env, context, cache, upstream } = fixture(subtest, { ...result, ...invalid });
+      const snapshots = await Promise.all([getContributions(env, context), getContributions(env, context)]);
+      assert.deepEqual(snapshots, [result, result]);
+      assert.equal(context.waitUntil.mock.callCount(), 0);
+      assert.equal(upstream.mock.callCount(), 1);
+      assert.deepEqual(cache.put.mock.calls[0].arguments, [key, JSON.stringify(result)]);
+    });
+  }
+});
+
+test("malformed provider data cannot replace a valid stale snapshot", async (t) => {
+  const [sampleDay] = calendar.weeks[0].contributionDays;
+  for (const [name, invalid] of [
+    ["out-of-range weekday", { weekday: 8 }],
+    ["date rollover", { date: "2026-02-30" }],
+  ]) {
+    await t.test(name, async (subtest) => {
+      const cached = { ...result, updatedAt: new Date(now - 2 * day).toISOString() };
+      const { env, context, cache } = fixture(subtest, cached, async () => githubResponse({
+        ...calendar, weeks: [{ contributionDays: [{ ...sampleDay, ...invalid }] }],
+      }));
+      assert.equal(await getContributions(env, context), cached);
+      const [pending] = context.waitUntil.mock.calls[0].arguments;
+      await assert.rejects(pending, /GitHub contribution data is .*invalid/);
+      await assert.rejects(refreshContributions(env), /GitHub contribution data is .*invalid/);
+      assert.equal(cache.put.mock.callCount(), 0);
+    });
+  }
+});
+
+test("a valid empty calendar keeps the v1 payload", async (t) => {
+  const empty = { totalContributions: 0, weeks: [] };
+  const { env, context } = fixture(t, null, async () => githubResponse(empty));
+  assert.deepEqual(await getContributions(env, context), { ...result, ...empty });
 });

@@ -69,8 +69,8 @@ const calendarFixture = {
   totalContributions: 3,
   weeks: [{ contributionDays: [{ color: "#40c463", contributionCount: 3, date: "2026-11-27", weekday: 5 }] }],
 };
-const githubResponse = () => Response.json({
-  data: { user: { contributionsCollection: { contributionCalendar: calendarFixture } } },
+const githubResponse = (value = calendarFixture) => Response.json({
+  data: { user: { contributionsCollection: { contributionCalendar: value } } },
 });
 const overlappingReads = Promise.withResolvers();
 let coldReads = 0;
@@ -133,6 +133,11 @@ async function calendarData(response) {
   assert.ok(Number.isFinite(Date.parse(data.updatedAt)));
   assert.deepEqual(data, { username: calendarUser, ...calendarFixture, updatedAt: data.updatedAt });
   return data;
+}
+async function assertUnavailableCalendar(response) {
+  assert.equal(response.status, 503);
+  assert.equal(response.headers.get("Cache-Control"), "no-store");
+  assert.deepEqual(await response.json(), { error: "Contribution activity is temporarily unavailable" });
 }
 const waitFor = promise => Promise.race([promise, delay(6000, undefined, { ref: false }).then(() => {
   throw new Error("Timed out waiting for the calendar fixture");
@@ -216,19 +221,29 @@ try {
   const stalled = Promise.withResolvers();
   replyToGitHub = () => stalled.promise;
   try {
-    const timeout = await calendar();
-    assert.equal(timeout.status, 503, "A cold request with a stalled GitHub response reaches the usual fallback");
-    assert.equal(timeout.headers.get("Cache-Control"), "no-store");
-    assert.deepEqual(await timeout.json(), { error: "Contribution activity is temporarily unavailable" });
+    await assertUnavailableCalendar(await calendar());
     assert.equal(await kv.get(calendarKey), null);
   } finally {
     stalled.resolve(githubResponse());
     replyToGitHub = githubResponse;
   }
-  await calendarData(await calendar());
+  const recovered = await calendarData(await calendar());
   assert.equal(githubCalls, 7, "A timed-out shared refresh releases later callers for retry");
+
+  await kv.put(calendarKey, JSON.stringify({ ...recovered, updatedAt: "invalid" }));
+  const repaired = await calendarData(await calendar());
+  assert.equal(githubCalls, 8, "An invalid stored calendar should recover as a cold read");
+  assert.deepEqual(await kv.get(calendarKey, "json"), repaired);
+
+  await kv.delete(calendarKey);
+  const [sampleDay] = calendarFixture.weeks[0].contributionDays;
+  replyToGitHub = () => githubResponse({
+    ...calendarFixture, weeks: [{ contributionDays: [{ ...sampleDay, weekday: 8 }] }],
+  });
+  await assertUnavailableCalendar(await calendar());
+  assert.equal(await kv.get(calendarKey), null);
   assert.deepEqual(denied, [source.url, source.url]);
-  console.log("Worker smoke passed: RSS fallback, calendar refresh sharing, cache recovery, timeout, and Cron outcomes.");
+  console.log("Worker smoke passed: RSS fallback, calendar validation, cache recovery, timeout, and Cron outcomes.");
 } finally {
   await worker.dispose();
 }
