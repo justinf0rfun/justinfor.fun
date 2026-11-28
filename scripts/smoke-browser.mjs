@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 import { preview } from "astro";
 import { chromium } from "playwright";
+import { verifyEngineeringRadio } from "./smoke-engineering-radio.mjs";
 
 const args = process.argv.slice(2);
 if (args[0] === "--") args.shift();
@@ -516,6 +517,7 @@ try {
     }
   }
   assert.deepEqual(mobileErrors, []);
+  await verifyEngineeringRadio({ pageFor, visit, origin });
   console.log(`Browser smoke passed: hydrated Chat, desktop overlays and mobile native navigation. Chromium ${browser.version()}.`);
 } finally {
   try {
