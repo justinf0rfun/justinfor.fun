@@ -562,3 +562,26 @@ compact presentation. The host waits for the replacement runtime before
 starting it, with the existing visibility and coverage gates. Once the new
 pack is ready, the host can restore its prior focus. A surface with its own
 focus can keep it during recovery.
+
+## 39 · Give each standalone collection its own style entry
+
+The five collections previously rendered through one `[slug].astro`
+entry. Each direct page carried the other four showcases' styles.
+The collections now use explicit page files and retain their public
+paths. Each entry imports the shared layout, the catalog title and its
+own showcase. The homepage continues to compose every showcase.
+[Astro file-based routing](https://docs.astro.build/en/guides/routing/#static-routes)
+
+The built-output gate reads local linked stylesheets and inline styles.
+Every standalone collection requires its own showcase marker and
+excludes the other five. The homepage provides the positive control for
+all six markers. CSS filenames and byte sizes can change with the build.
+
+## 40 · Declare initial collection modality in one render helper
+
+The six showcases share the initial hidden dialog attributes through
+`collectionOverlayAttributes`. Each caller supplies its heading ID and
+keeps its native element, stage hooks and runtime state. Music also
+labels its standalone region. Finds uses its overlay-only focus target.
+The rendered navigation checks cover the modal role, label, coverage
+marker, initial inert state and standalone parent links across all six.

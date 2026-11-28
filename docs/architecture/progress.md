@@ -461,3 +461,38 @@ The build generated 27 pages and preserved all 41 active Vite files.
 Type checking reported zero errors across 229 files and all 270 checks
 passed. The full Chromium and local Workerd verification passed, along
 with the focused desktop WebKit test on the build.
+
+## Round 15 · Standalone style boundaries and shared dialog defaults
+
+| Commit | Completed change |
+| --- | --- |
+| `92f68c03` | Share initial collection dialog attributes across all six showcases. |
+| `8a1b1a2d` | Give five direct collections independent page entries and enforce compiled style ownership. |
+
+The old-build test failed on all five routes served by `[slug].astro`.
+Each had the other four collections' CSS. The new build passed for all
+six direct routes and for the homepage control, which loads all six.
+The two builds generated the same 32 `index.html` paths, including
+redirects. All 12 rendered showcase opening tags had identical names
+and complete attribute sets. Home controls, document attributes, and
+theme bootstrap modes also matched across the seven compared routes.
+
+| Direct page | Old CSS bytes | New CSS bytes |
+| --- | ---: | ---: |
+| `/what-i-use` | 105,695 | 45,486 |
+| `/projects` | 105,636 | 44,508 |
+| `/music` | 105,816 | 56,749 |
+| `/memory` | 105,636 | 50,657 |
+| `/x-threads` | 105,695 | 61,046 |
+| `/thoughts` | 50,213 | 50,213 |
+
+The measurement sums linked local CSS and inline styles. Compressing
+each contribution locally with gzip puts the five direct-page savings
+between 7,715 and 11,855 bytes. On Home the split changes raw CSS from
+227,772 to 227,776 bytes and the gzip estimate from 48,176 to 50,863
+bytes. The Home compression cost is a measured tradeoff of the split.
+
+The build generated 27 pages, preserved all 41 active Vite files and
+reported zero type errors across 234 files. The architecture check
+examined 203 source files, all 277 checks passed, and the full Chromium
+and local Workerd gates passed against the build.
