@@ -1,8 +1,12 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { contactEmail } from "../src/data/contact.ts";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const html = read("../dist/index.html");
+const emailTrigger = html.match(/<button\b[^>]*data-home-email-trigger[^>]*>/)?.[0];
+assert.ok(emailTrigger, "homepage must keep the email composer entry");
+assert.equal(emailTrigger.match(/data-email-address="([^"]+)"/)?.[1], contactEmail);
 const trigger = html.match(/<button\b[^>]*data-home-chat-trigger[^>]*>/)?.[0];
 assert.ok(trigger, "homepage must expose a Chat entry");
 assert.match(trigger, /aria-controls="home-chat"/);

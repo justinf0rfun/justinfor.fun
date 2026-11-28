@@ -1,8 +1,24 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { chatReducer, FOLLOW_UPS, initialChatState } from "../src/lib/home-chat.ts";
+import { contactEmail } from "../src/data/contact.ts";
 
 const act = (state, ...types) => types.reduce((current, type) => chatReducer(current, { type }), state);
+
+test("text and voice contact replies use the same public email as the composer", () => {
+  const turn = FOLLOW_UPS.findIndex(({ ask }) => ask === "怎么找到你？");
+  assert.ok(turn >= 0);
+  const reply = `发邮件到 ${contactEmail}，或者在 X 上找我。`;
+  for (const mode of ["text", "voice"]) {
+    let state = act(initialChatState, "open", ...(mode === "voice" ? ["voice-enter"] : []));
+    for (let i = 0; i <= turn; i++) {
+      state = act(state, ...(mode === "voice"
+        ? ["voice-start", "voice-think", "voice-reply", "voice-finish"]
+        : ["send", "text-reply"]));
+    }
+    assert.equal(state.messages.at(-1).text, reply, mode);
+  }
+});
 
 test("closing voice preserves its visible mode until hidden; reopening starts in text", () => {
   for (const phase of [[], ["voice-start"], ["voice-start", "voice-think", "voice-reply"]]) {

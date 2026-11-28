@@ -1,7 +1,9 @@
+import { contactEmail } from "../data/contact.ts";
+
 export const FOLLOW_UPS = [
   { ask: "最近在做什么？", reply: "在作业帮做 AI agents，也在做自己的小产品。" },
   { ask: "你喜欢怎样做产品？", reply: "先做出来，再做好，再做得更好。" },
-  { ask: "怎么找到你？", reply: "发邮件到 hello@jiaq.ing，或者在 X 上找我。" },
+  { ask: "怎么找到你？", reply: `发邮件到 ${contactEmail}，或者在 X 上找我。` },
 ];
 
 export interface ChatState {
