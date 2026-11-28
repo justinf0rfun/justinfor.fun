@@ -489,7 +489,8 @@ const back = `M0,26 A26,26 0 0 1 26,0 L154,0 A26,26 0 0 1 180,26
 
   const openUses = () => {
     if (!stage || !stage.uses || !usesOverlay) return;
-    const { c, base } = stage;
+    const openingStage = stage;
+    const { c, base } = openingStage;
 
     usesOverlay.scrollTop = 0;
     usesOverlay.dispatchEvent(new Event("uses-prepare"));
@@ -524,7 +525,7 @@ const back = `M0,26 A26,26 0 0 1 26,0 L154,0 A26,26 0 0 1 180,26
     });
 
     Promise.all(flights).then(() => {
-      if (!stage?.uses || stage.closing) return;
+      if (stage !== openingStage || openingStage.closing) return;
       c.items.forEach((item) => animate(item, { opacity: 0 }, instant));
       c.folder.classList.add("is-landed");
       usesOverlay.classList.remove("is-carrying");
@@ -841,13 +842,13 @@ const back = `M0,26 A26,26 0 0 1 26,0 L154,0 A26,26 0 0 1 180,26
     event.preventDefault();
   });
 
-  addEventListener("popstate", () => {
-    const slug = location.pathname.replace(/^\/+|\/+$/g, "");
-    if (stage) {
-      if (slug !== stage.slug) closeStage();
-    } else if (controllers.has(slug)) {
-      openStage(slug, false);
-    }
+  const currentFolderSlug = () => location.pathname.replace(/^\/+|\/+$/g, "");
+  addEventListener("popstate", async () => {
+    if (stage?.closing) return;
+    if (stage && currentFolderSlug() !== stage.slug) await closeStage();
+    // Read the latest location after the return flight. A subsequent Back or
+    // Forward may have superseded the location that started the close.
+    if (!stage) openStage(currentFolderSlug(), false);
   });
 
   // Keep reverse-flight source geometry aligned after a viewport resize.

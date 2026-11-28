@@ -23,7 +23,7 @@ Providing `href` renders a real anchor. Position it at the header's left, with t
 
 Omitting `href` renders a `type="button"` control. Forward the existing overlay's `data-*-close` hook so the folder controller performs its normal history and reverse animation. Do not also navigate to `/`, reload the homepage or add a second close handler. Closed overlays must be inert.
 
-Every collection declares an explicit supported layout. Each showcase renders its own shared parent control; there is no generic carousel fallback. Folder owns the shared flight and history handoff, while Music and Books retain their feature-specific navigation.
+Every collection declares an explicit supported layout and renders a shared parent control in its showcase. Folder owns the common flight and history handoff. When browser history starts a return flight, Folder reads the current URL again after the flight to honor any subsequent Back or Forward. Music can reverse its rack morph in flight and owns record selection history. Books keeps its native page navigation.
 
 ## Appearance and checks
 
