@@ -517,3 +517,35 @@ Moments includes an external Dock trigger in its focus order and directs
 focus there during transitions. Article Share retains local boundary
 wrapping within its native dialog. In a Chromium probe with that handler
 suppressed, stepping past either edge took focus out of the document.
+
+## 35 · Evaluate the RSS window inside its byte budget
+
+The source reader decodes through the 2 MiB boundary and looks for a
+complete eight-entry window there before rejecting an oversized stream.
+A response can deliver the window and part of its archive in the same
+network chunk. Only bytes within budget contribute to parsing. A fixture
+exercises identical bytes split across two chunks and received whole,
+plus entry closures exactly at and one byte beyond the boundary.
+
+## 36 · Give the Holo runtime one bootstrap and a direct entry
+
+The homepage host still owns when the embedded scene starts and goes
+full-screen. A direct visit prepares a full arena and runs the same
+runtime bootstrap. A completed direct tear can now advance into the
+card reveal locally. The embedded and direct paths both use the same
+tear, reveal and reset implementation.
+
+The previous classic script had two top-level functions named `start`.
+The startup declaration displaced the feedback declaration, and the
+two tear calls reached an already-started bootstrap. Removing those
+calls and the shadowed declaration preserves the observed tear. The
+syntax gate detects a conflicting declaration. The original feedback
+is a separate interaction decision.
+
+## 37 · Reuse the prepared Uses shelf on its first opening
+
+Fresh hydration renders All and prepares the four eager flight targets.
+The first preparation consumes that state directly. A mount into an
+already-open overlay, an interrupted flight and later sessions use the
+synchronous reset before the next flight measures its targets. This
+retains the filtered reopen and Grok SVG handoff contracts.

@@ -395,3 +395,51 @@ entry, forward and reverse boundaries, and focus return.
 - The build generated 27 pages, preserved all 41 active Vite files and
   reported zero type errors across 229 files. All 268 checks, Workerd
   smoke and the complete Chromium smoke passed on the local build.
+
+## Round 13 · First-open work and runtime boundaries
+
+| Commit | Completed change |
+| --- | --- |
+| `514b744` | Evaluate the recent RSS window within the byte budget for any stream partition. |
+| `c0eda75` | Prepare Holo's full viewport on a direct visit and verify both real entry paths. |
+| `b044781` | Remove the shadowed Holo startup declaration and enforce unique declarations. |
+| `220ea7c` | Migrate the manual Holo reveal probe into the built browser gate. |
+| `2ee0464` | Preserve the prepared Uses shelf on the first pristine open. |
+
+- The same 2,122,473 RSS bytes previously succeeded in two chunks and
+  failed in one. The production reader now returns the same five newest
+  items either way. The eighth entry may close at 2 MiB; a closure one
+  byte later fails. Local fixtures exercise both cases.
+- A keyboard reveal in the real homepage iframe verifies all five
+  card identities, configured links, full viewport geometry and focus
+  restoration when the same iframe resets. A direct pointer tear
+  previously stalled with no full arena; it now reveals and replays.
+  The duplicate classic-script declaration failed the syntax check
+  before the removal. Tear callbacks previously reached an already
+  started bootstrap.
+- Two original first-open Uses dispatches took 7.4 and 8.0 ms and
+  replaced all 51 rows. The replacement now keeps the exact prepared
+  shelf and four eager targets. Targeted Chromium runs covered a
+  filtered reopen, a Back interruption followed by retry, and a
+  component that hydrated after its first open. Each later reset
+  restores All before measurement.
+- Cold Chromium controls kept the same prerendered markup and
+  enabled the two hidden React islands independently. Median script
+  time across five runs per arm over roughly 1.25 seconds was 77.55 ms
+  with neither, 94.05 ms with Uses, 88.33 ms with Finds and 107.14 ms
+  with both. The full-home samples overlapped. The measured unique
+  transfer difference was 14.3 KiB gzip. The four eager Uses targets
+  decoded and lazy hardware stayed cold.
+- Three Music controls kept both racks, compact media only or closed
+  full-rack media only. Each requested 21 unique JPEGs and received
+  5,829,513 HTTP bytes. Opening introduced zero new JPEG requests and
+  preserved the original Time video during its round trip. Paint
+  events measured drawing and did not establish duplicate allocations.
+- WebKit 26.5 passed the two real Holo paths against the final build.
+  Reloading only the compact iframe reproduced the host's stale startup
+  state and is recorded in the [backlog](backlog.md). The browser checks
+  used desktop keyboard and pointer input.
+- The build generated 27 pages and preserved 41 active Vite files.
+  Type checking reported zero errors across 229 files, the architecture
+  check examined 198 source files, and all 270 checks passed. The full
+  Chromium and local Workerd runs passed against the build.
