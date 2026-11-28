@@ -14,6 +14,7 @@ export function mountMusicPage(page: HTMLElement) {
   const mini=miniRoot?mountRecordRack(miniRoot):null;
   const main=document.querySelector<HTMLElement>(".home-content");
   const parent=page.querySelector<HTMLElement>("[data-parent-navigation]")!;
+  const parentAnchor=parent instanceof HTMLAnchorElement?parent:null;
   const parentLabel=parent.querySelector<HTMLElement>(".parent-link-label")!;
   const panels=[...page.querySelectorAll<HTMLElement>("[data-record-panel]")];
   const returnButton=page.querySelector<HTMLButtonElement>("[data-record-return]")!;
@@ -48,8 +49,10 @@ export function mountMusicPage(page: HTMLElement) {
     }
     panels.forEach(panel=>panel.hidden=panel.dataset.recordPanel!==slug);
     page.dataset.musicView=index===null?"browse":"detail";
-    parentLabel.textContent=index===null?"Home":"Music";
-    parent.setAttribute("aria-label",`Back to ${index===null?"Home":"Music"}`);
+    const destination=index===null?"Home":"Music";
+    parentLabel.textContent=destination;
+    parent.setAttribute("aria-label",`Back to ${destination}`);
+    parentAnchor?.setAttribute("href",index===null?"/":location.pathname);
     if(keyboard){if(index===null)rack.root.focus({preventScroll:true});else panels.find(panel=>panel.dataset.recordPanel===slug)?.querySelector<HTMLElement>("[data-music-action],a[href]")?.focus({preventScroll:true});}
   };
   const take = (index: number) => {
@@ -107,6 +110,7 @@ export function mountMusicPage(page: HTMLElement) {
     event.preventDefault();keyboard=event.detail===0;void show(true);
   });
   parent.addEventListener("click",event=>{
+    if(parentAnchor&&!isPlainLinkClick(event))return;
     if(overlay||rack.getSelected()!==null){event.preventDefault();keyboard=(event as MouseEvent).detail===0;back();}
   });
   rack.root.addEventListener("record-index",event=>update((event as CustomEvent<{index:number}>).detail.index));

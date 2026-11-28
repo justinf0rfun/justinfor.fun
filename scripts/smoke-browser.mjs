@@ -184,8 +184,38 @@ async function modifiedCollectionLink(page, selector, slug, hook) {
   ]);
   try {
     await opened.waitForURL(url => url.pathname.replace(/\/$/, "") === `/${slug}`);
-    await opened.locator(`[data-${hook}-stage="standalone"]`).waitFor({ state: "visible" });
+    const standalone = opened.locator(`[data-${hook}-stage="standalone"]`);
+    await standalone.waitFor({ state: "visible" });
     assert.deepEqual(await homeState(), before, `${slug}: modified activation leaves Home unchanged`);
+    if (slug === "music") {
+      await standalone.locator('[data-record-rack="full"][data-record-renderer]').waitFor({ state: "attached" });
+      await standalone.locator("[data-record-open]").press("Enter");
+      const record = standalone.locator("[data-record-panel]:not([hidden])");
+      await record.waitFor({ state: "visible" });
+      const parent = standalone.locator("a[data-parent-navigation]");
+      const musicPath = new URL(opened.url()).pathname;
+      const state = await opened.evaluate(() => history.state);
+      assert.ok(state?.record);
+      assert.equal(await parent.getAttribute("aria-label"), "Back to Music");
+      assert.equal(await parent.getAttribute("href"), musicPath);
+      const [browse] = await Promise.all([
+        opened.context().waitForEvent("page"),
+        parent.click({ modifiers: ["ControlOrMeta"] }),
+      ]);
+      try {
+        await browse.waitForURL(url => url.pathname === musicPath);
+        await browse.locator('[data-music-stage="standalone"][data-music-view="browse"]').waitFor({ state: "visible" });
+        assert.deepEqual(await opened.evaluate(() => history.state), state);
+        assert.equal(await record.getAttribute("data-record-panel"), state.record);
+      } finally {
+        await browse.close();
+      }
+      await parent.press("Enter");
+      await standalone.and(opened.locator('[data-music-view="browse"]')).waitFor({ state: "visible" });
+      assert.equal(await parent.getAttribute("href"), "/");
+      assert.equal(await opened.evaluate(() => history.state?.record), undefined);
+      console.log("Music: modified album parent opens the rack in a new tab and plain activation puts the record back");
+    }
   } finally {
     await opened.close();
   }
