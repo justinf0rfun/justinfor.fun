@@ -24,7 +24,7 @@ const { card } = Astro.props;
       competing one. It sits as itself. */}
   {
     card.kind === "logo" && (
-      <img class="logo" src={card.logo} alt={card.label ?? ""} loading="lazy" />
+      <img class="logo" src={card.logo} alt={card.label} loading="lazy" />
     )
   }
 
@@ -35,7 +35,7 @@ const { card } = Astro.props;
     card.kind === "note" && (
       <div class="note shadow">
         <p class="note-title">{card.note}</p>
-        {card.body?.map((p) => <p class="note-p">{p}</p>)}
+        {card.body.map((p) => <p class="note-p">{p}</p>)}
       </div>
     )
   }

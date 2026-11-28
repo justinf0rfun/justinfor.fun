@@ -18,7 +18,7 @@ if (collection.layout === "writing") {
   const pinnedSlug = "how-tanstack-start-became-my-default-framework";
   const pinned = (await getPublishedThoughts()).find((post) => post.id === pinnedSlug);
   if (!pinned) throw new Error(`Pinned Thoughts preview "${pinnedSlug}" must reference a published article.`);
-  items = [{ note: pinned.data.title, body: [pinned.data.description] }];
+  items = [{ kind: "note", note: pinned.data.title, body: [pinned.data.description] }];
 }
 const cards = normalise(items);
 const isFinds = collection.layout === "x-bookmarks";

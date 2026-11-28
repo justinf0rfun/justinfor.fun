@@ -4,9 +4,15 @@ import { folderMemoryPhotos } from "./memories";
 import { folderXBookmarks } from "./x-bookmarks";
 import { projects, projectsSummary } from "./projects";
 
-/* Shape overrides for how an item hangs inside a folder. Sizes are % of the
-   folder's width; `top` is how far down it's pushed. */
-export type Shape = { w?: number; ratio?: string; top?: number };
+/* Card sizes are percentages of the folder's width. */
+type Shape = { w: number; ratio: string; top: number };
+type CardContent =
+  | { kind: "photo"; src: string }
+  | { kind: "logo"; logo: string; label: string }
+  | { kind: "note"; note: string; body: string[] };
+type CollectionItem = CardContent & Partial<Shape>;
+export type Card = CardContent & Shape;
+
 const memoryPreviewShapes = [
   { w: 34, top: 4 },
   { w: 33, top: 8 },
@@ -14,12 +20,6 @@ const memoryPreviewShapes = [
   { w: 33, top: 7 },
   { w: 34, top: 5 },
 ];
-
-export type CollectionItem =
-  | string
-  | ({ src: string } & Shape)
-  | ({ logo: string; label?: string } & Shape)
-  | ({ note: string; body?: string[] } & Shape);
 
 export interface Collection {
   slug: string;
@@ -35,14 +35,14 @@ export const collections: Collection[] = [
     title: "What I Use",
     meta: "Tools I use every day",
     layout: "uses",
-    items: folderPreviewUses.map(({ logo, name }) => ({ logo, label: name })),
+    items: folderPreviewUses.map(({ logo, name }) => ({ kind: "logo", logo, label: name })),
   },
   {
     slug: "projects",
     title: "Projects",
     meta: projectsSummary,
     layout: "projects",
-    items: projects.map(({ image, preview }) => ({ src: image, ratio: "1200/630", ...preview })),
+    items: projects.map(({ image, preview }) => ({ kind: "photo", src: image, ratio: "1200/630", ...preview })),
   },
   {
     slug: "music",
@@ -57,6 +57,7 @@ export const collections: Collection[] = [
     meta: "Photographs I want to remember",
     layout: "memory",
     items: folderMemoryPhotos.map((photo, index) => ({
+      kind: "photo",
       src: photo.src,
       ratio: `${photo.width}/${photo.height}`,
       ...memoryPreviewShapes[index],
@@ -75,6 +76,7 @@ export const collections: Collection[] = [
     meta: "Threads, podcasts, and articles worth sharing",
     layout: "x-bookmarks",
     items: folderXBookmarks.map((bookmark) => ({
+      kind: "note",
       note: `@${bookmark.snapshot.authorHandle}`,
       body: [
         bookmark.snapshot.text.startsWith("https://t.co/")
@@ -113,27 +115,9 @@ const SHAPES = {
   ],
 };
 
-export type Card = ReturnType<typeof normalise>[number];
-
-/** Resolves the loose authoring format into a kind plus a concrete shape. */
-export function normalise(items: CollectionItem[]) {
-  return items.map((item, i) => {
-    const value = typeof item === "string" ? { src: item } : item;
-    const kind = "logo" in value ? "logo" : "note" in value ? "note" : "photo";
-    const cycle = SHAPES[kind];
-    return { kind, ...cycle[i % cycle.length], ...value } as {
-      kind: "photo" | "logo" | "note";
-      w: number;
-      ratio: string;
-      top: number;
-      src?: string;
-      logo?: string;
-      label?: string;
-      note?: string;
-      body?: string[];
-    };
+export function normalise(items: CollectionItem[]): Card[] {
+  return items.map((item, index) => {
+    const cycle = SHAPES[item.kind];
+    return { ...cycle[index % cycle.length], ...item };
   });
 }
-
-export const findCollection = (slug: string) =>
-  collections.find((c) => c.slug === slug);
