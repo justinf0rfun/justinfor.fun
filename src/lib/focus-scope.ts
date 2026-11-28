@@ -25,7 +25,7 @@ export function restoreOverlayFocus(scope: HTMLElement, trigger: HTMLElement, pr
 
 const tabStopSelector = "a[href], button, input, select, textarea, summary, [tabindex], [contenteditable]";
 
-export function trapTabFocus(event: KeyboardEvent, scope: HTMLElement) {
+export function trapTabFocus(event: KeyboardEvent, scope: HTMLElement, focusOptions?: FocusOptions) {
   const document = scope.ownerDocument;
   if (event.key !== "Tab" || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey ||
       hasNativeModal(document)) return;
@@ -50,5 +50,5 @@ export function trapTabFocus(event: KeyboardEvent, scope: HTMLElement) {
   }
 
   event.preventDefault();
-  (event.shiftKey ? last : first).focus();
+  (event.shiftKey ? last : first).focus(focusOptions);
 }

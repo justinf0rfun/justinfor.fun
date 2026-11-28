@@ -1,3 +1,5 @@
+import { hasNativeModal, trapTabFocus } from "../lib/focus-scope.ts";
+
 type Box = { left: number; right: number; top: number; bottom: number };
 
 export function inspiredGeometry(target: Box, anchor: Box, width: number, height: number) {
@@ -174,14 +176,9 @@ export function mountInspiredCredits() {
     if (link && showFeature(link)) event.preventDefault();
   });
   document.addEventListener("keydown", event => {
-    if (!opened) return;
+    if (!opened || hasNativeModal(document)) return;
     if (event.key === "Escape") { event.preventDefault(); event.stopImmediatePropagation(); close(); }
-    if (event.key !== "Tab" || !small.matches || root!.dataset.view !== "list") return;
-    const stops = [...panel.querySelectorAll<HTMLElement>("button, a[href]")].filter(element => element.getBoundingClientRect().height > 0);
-    const at = stops.indexOf(document.activeElement as HTMLElement);
-    if (at < 0 || (event.shiftKey && at === 0) || (!event.shiftKey && at === stops.length - 1)) {
-      event.preventDefault(); stops[event.shiftKey ? stops.length - 1 : 0]?.focus({ preventScroll: true });
-    }
+    if (small.matches && root!.dataset.view === "list") trapTabFocus(event, panel, { preventScroll: true });
   }, true);
   window.addEventListener("scroll", schedule, { passive: true });
   panel.addEventListener("scroll", schedule, { passive: true });

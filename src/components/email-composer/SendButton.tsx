@@ -198,6 +198,7 @@ export function SendButton({
       type="submit"
       data-stage={stage}
       aria-disabled={isBusy}
+      tabIndex={isBusy ? -1 : undefined}
       className="email-send-button relative ml-auto h-8 w-14 shrink-0 rounded-full text-foreground outline-none transition-transform duration-[160ms] ease-[var(--ease-out)] after:absolute after:-inset-1.5 focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background active:scale-[0.97] aria-disabled:pointer-events-none motion-reduce:active:scale-100"
     >
       <svg

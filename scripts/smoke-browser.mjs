@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 import { preview } from "astro";
 import { chromium } from "playwright";
+import { verifyCompactFocus } from "./smoke-compact-focus.mjs";
 import { verifyEngineeringRadio } from "./smoke-engineering-radio.mjs";
 
 const args = process.argv.slice(2);
@@ -122,6 +123,31 @@ async function documentLocks(page) {
     overflow: document.documentElement.style.overflow,
     homeInert: document.querySelector(".home-content").inert,
   }));
+}
+
+async function verifyEmailSheetFocus(page) {
+  await page.locator("[data-home-email-trigger]:enabled").press("Enter");
+  const panel = page.locator('#home-email[aria-modal="true"][data-open="true"]');
+  const close = panel.getByRole("button", { name: "Close email" });
+  const send = panel.locator('button[type="submit"]');
+  const from = panel.locator('[name="from"]');
+  const message = panel.locator('[name="message"]');
+  await page.locator('#home-email[aria-modal="true"]:focus').waitFor({ state: "attached" });
+  await page.keyboard.press("Tab");
+  assert.equal(await close.evaluate(el => el === document.activeElement), true);
+  await page.keyboard.press("Shift+Tab");
+  assert.equal(await send.evaluate(el => el === document.activeElement), true);
+  await from.fill("test@example.com");
+  await message.fill("Keyboard focus regression");
+  await send.press("Enter");
+  await panel.locator('button[type="submit"][aria-disabled="true"]').waitFor({ state: "attached" });
+  assert.equal(await send.evaluate(el => el.tabIndex), -1, "Busy Send leaves the sequential focus order");
+  await page.keyboard.press("Tab");
+  assert.equal(await close.evaluate(el => el === document.activeElement), true, "Email wraps from the busy Send button to Close");
+  await page.locator('#home-email-receipt:focus').waitFor({ state: "visible" });
+  await page.keyboard.press("Escape");
+  await page.locator("[data-home-email-trigger]:focus").waitFor({ state: "attached" });
+  console.log("Email: compact keyboard boundaries, busy Send and receipt focus");
 }
 
 async function verifyCollectionFocus(page, overlay, parent, name) {
@@ -415,6 +441,7 @@ try {
   mobile.on("pageerror", error => mobileErrors.push(error.message));
   await visit(mobile, "/");
   assert.equal(await mobile.evaluate(() => matchMedia("(min-width: 48rem) and (pointer: fine)").matches), false);
+  await verifyEmailSheetFocus(mobile);
   await mobile.evaluate(() => { window.folderSmokeHome = true; });
   await mobile.locator('[data-folder="thoughts"]').tap();
   await mobile.waitForURL(url => /^\/thoughts\/?$/.test(url.pathname));
@@ -517,6 +544,7 @@ try {
     }
   }
   assert.deepEqual(mobileErrors, []);
+  await verifyCompactFocus({ pageFor, visit });
   await verifyEngineeringRadio({ pageFor, visit, origin });
   console.log(`Browser smoke passed: hydrated Chat, desktop overlays and mobile native navigation. Chromium ${browser.version()}.`);
 } finally {

@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useReducer, useRef, useState, type PointerE
 import { createPortal } from "react-dom";
 import { animate, AnimatePresence, LayoutGroup, motion, useReducedMotion } from "motion/react";
 import { lockDocumentScroll, lockInert } from "../lib/document-locks";
+import { isFocusSurfaceVisible, trapTabFocus } from "../lib/focus-scope";
 import { chatReducer, FOLLOW_UPS, initialChatState } from "../lib/home-chat";
 import { mountSayHiGuide } from "../scripts/say-hi-guide";
 import "./HomeChat.css";
@@ -147,18 +148,14 @@ export default function HomeChat() {
     target?.focus({ preventScroll: true });
     previousMode.current = mode;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || !panelRef.current || getComputedStyle(panelRef.current).visibility !== "visible") return;
+      const panel = panelRef.current;
+      if (event.defaultPrevented || !panel || !isFocusSurfaceVisible(panel)) return;
       if (event.key === "Escape") {
         event.preventDefault();
         if (mode === "voice") dispatch({ type: "voice-exit" });
         else { dispatch({ type: "close" }); triggerRef.current?.focus({ preventScroll: true }); }
       }
-      if (mobile && event.key === "Tab") {
-        const buttons = [...panelRef.current.querySelectorAll<HTMLButtonElement>("button:not(:disabled)")].filter(button => button.getClientRects().length > 0);
-        const first = buttons[0], last = buttons.at(-1);
-        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
-        else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
-      }
+      if (mobile) trapTabFocus(event, panel);
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);

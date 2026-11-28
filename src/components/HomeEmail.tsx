@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type Keyb
 import { createPortal } from "react-dom";
 import { SendButton, type SendStatus } from "./email-composer/SendButton";
 import { lockDocumentScroll, lockInert } from "../lib/document-locks";
-import { isFocusSurfaceVisible } from "../lib/focus-scope";
+import { isFocusSurfaceVisible, trapTabFocus } from "../lib/focus-scope";
 import { emailPaperPose, hasEmailDraft, hasText, isEmailAddress, MAX_EMAIL_LENGTH, MAX_MESSAGE_LENGTH, MAX_SUBJECT_LENGTH } from "../lib/email-composer";
 import "./email-composer/composer.css";
 
@@ -209,12 +209,7 @@ export default function HomeEmail() {
     const key = (event: globalThis.KeyboardEvent) => {
       if (event.defaultPrevented || !layerVisible()) return;
       if (event.key === "Escape") { event.preventDefault(); change(false); }
-      if (event.key !== "Tab" || !sheet || !isComposing || !panel.current) return;
-      const stops = [...panel.current.querySelectorAll<HTMLElement>('button:not([aria-disabled="true"]), input, textarea')].filter(el => el.getClientRects().length > 0);
-      const first = stops[0], last = stops.at(-1);
-      const outsideStops = !stops.includes(document.activeElement as HTMLElement);
-      if (event.shiftKey && (document.activeElement === first || outsideStops)) { event.preventDefault(); last?.focus(); }
-      else if (!event.shiftKey && (document.activeElement === last || outsideStops)) { event.preventDefault(); first?.focus(); }
+      if (sheet && isComposing && panel.current) trapTabFocus(event, panel.current);
     };
     document.addEventListener("click", outside); window.addEventListener("keydown", key);
     return () => { document.removeEventListener("click", outside); window.removeEventListener("keydown", key); };
