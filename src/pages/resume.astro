@@ -2,6 +2,8 @@
 import Layout from "../layouts/Layout.astro";
 import ParentLink from "../components/ParentLink.astro";
 import Resume from "../components/Resume";
+
+const url = new URL("/resume", Astro.site).href;
 ---
 
 <Layout title="Resume · Backend Engineering" full>
@@ -13,7 +15,7 @@ import Resume from "../components/Resume";
     <meta property="og:title" content="Resume · Backend Engineering" />
     <meta property="og:description" content="Experience in core business systems, platform architecture and team-wide AI engineering." />
     <meta property="og:type" content="profile" />
-    <meta property="og:url" content="https://justinfor.fun/resume" />
+    <meta property="og:url" content={url} />
     <script is:inline>document.documentElement.dataset.type = "service";</script>
   </Fragment>
   <div class="resume-page">

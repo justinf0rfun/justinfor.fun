@@ -17,7 +17,7 @@ export function getStaticPaths() {
 interface Props { selected: Book | null }
 const { selected } = Astro.props;
 const title = selected ? `${selected.title} · Books` : "Books · Justin";
-const url = `https://justinfor.fun/books${selected ? `/${selected.id}` : ""}`;
+const url = new URL(`/books${selected ? `/${selected.id}` : ""}`, Astro.site).href;
 const description = selected?.summary ?? "A reading shelf of fourteen engineering books from systems to AI.";
 const leadCover = (selected ?? books[0]).cover;
 ---
