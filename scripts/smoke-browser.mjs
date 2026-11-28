@@ -259,6 +259,7 @@ try {
   }));
   assert.ok(previewBoxes.length > 0 && previewBoxes.every(({ width, height }) => width > 0 && height > 0), "Closed Uses retains eager flight target geometry");
   assert.equal(desktopRequests.has(macBookImage), false, "Closed Uses must not download the lazy MacBook image");
+  const pristineUsesShelf = await closedUses.locator(".uses-shelf").elementHandle();
 
   for (const { slug, hook } of [...collections, { slug: "music", hook: "music" }]) {
     await modifiedCollectionLink(desktop, `[data-folder="${slug}"]`, slug, hook);
@@ -291,6 +292,8 @@ try {
     await opened();
     await verifyCollectionFocus(desktop, overlay, parent, name);
     if (slug === "what-i-use") {
+      assert.equal(await desktop.locator(`${overlay} .uses-shelf`).evaluate((shelf, pristine) => shelf === pristine, pristineUsesShelf), true,
+        "First Uses opening preserves its prepared shelf");
       await decodeHardware(desktop.locator(overlay));
       assert.equal(desktopRequests.has(macBookImage), true, "Opening Hardware requests its MacBook image");
     }

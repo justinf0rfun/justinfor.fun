@@ -60,7 +60,15 @@ export default function UsesShelf({ mode }: { mode: "overlay" | "standalone" }) 
     setReady(true);
     if (mode !== "overlay") return;
     const stage = root.current?.closest(".uses-stage");
-    const prepare = () => flushSync(() => { setCategory("All"); setGeneration(value => value + 1); });
+    // A late mount can join an already open shelf whose next opening needs a reset.
+    let prepared = stage?.getAttribute("aria-hidden") === "false";
+    const prepare = () => {
+      if (!prepared) {
+        prepared = true;
+        return;
+      }
+      flushSync(() => { setCategory("All"); setGeneration(value => value + 1); });
+    };
     stage?.addEventListener("uses-prepare", prepare);
     return () => stage?.removeEventListener("uses-prepare", prepare);
   }, [mode]);
