@@ -39,6 +39,25 @@ test("Markdown retains the complete source, formatting and attribution", () => {
   assert.ok(markdown.endsWith(`Source: ${article.url}\n`));
 });
 
+test("the homepage Thoughts folder keeps one pinned preview with the article's title and description", () => {
+  const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
+  const home = read("../dist/index.html");
+  const folder = home.match(/<a\b[^>]*data-folder="thoughts"[^>]*>[\s\S]*?<\/a>/)?.[0];
+  assert.ok(folder, "Thoughts must stay in its homepage folder");
+  assert.match(folder, /href="\/thoughts"/);
+  assert.match(folder, /data-layout="writing"/);
+  assert.equal((folder.match(/\bdata-folder-item\b/g) ?? []).length, 1);
+  assert.match(folder, /data-kind="note"/);
+  const pinned = read("../dist/thoughts/how-tanstack-start-became-my-default-framework/index.html");
+  const header = pinned.match(/<header\b[^>]*id="article-top"[^>]*>([\s\S]*?)<\/header>/)?.[1];
+  assert.ok(header, "the pinned published article must render its header");
+  const title = header.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/)?.[1];
+  const description = header.match(/<p\b[^>]*>([\s\S]*?)<\/p>/)?.[1];
+  assert.ok(title && description);
+  assert.equal(folder.match(/<p\b[^>]*class="note-title"[^>]*>([\s\S]*?)<\/p>/)?.[1], title);
+  assert.equal(folder.match(/<p\b[^>]*class="note-p"[^>]*>([\s\S]*?)<\/p>/)?.[1], description);
+});
+
 test("every published article inherits the common layout, actions, dialog and full Markdown", () => {
   let published = 0;
   for (const file of readdirSync(new URL("../src/content/writing/", import.meta.url))) {

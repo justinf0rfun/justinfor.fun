@@ -80,14 +80,7 @@ export const collections: Collection[] = [
     title: "Thoughts",
     meta: "Ideas I’m working through",
     layout: "writing",
-    items: [
-      {
-        note: "How TanStack Start became my default framework",
-        body: [
-          "The framework matters less than it used to. A legible application model matters more — especially when agents are doing part of the building.",
-        ],
-      },
-    ],
+    items: [],
   },
   {
     slug: "x-threads",

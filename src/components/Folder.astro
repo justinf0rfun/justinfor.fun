@@ -5,6 +5,7 @@ import Card from "./Card.astro";
 import MusicFolder from "./MusicFolder.astro";
 import { normalise, type Collection } from "../data/collections";
 import { finds } from "../data/finds";
+import { getPublishedThoughts } from "../lib/published-thoughts";
 
 interface Props {
   collection: Collection;
@@ -13,7 +14,14 @@ interface Props {
 
 const { collection, class: className = "" } = Astro.props;
 const { slug, title, meta } = collection;
-const cards = normalise(collection.items);
+let items = collection.items;
+if (collection.layout === "writing") {
+  const pinnedSlug = "how-tanstack-start-became-my-default-framework";
+  const pinned = (await getPublishedThoughts()).find((post) => post.id === pinnedSlug);
+  if (!pinned) throw new Error(`Pinned Thoughts preview "${pinnedSlug}" must reference a published article.`);
+  items = [{ note: pinned.data.title, body: [pinned.data.description] }];
+}
+const cards = normalise(items);
 const isFinds = collection.layout === "x-bookmarks";
 
 // Gradients are per-instance, so the id has to be too.
