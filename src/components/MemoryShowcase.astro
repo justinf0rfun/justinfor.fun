@@ -1,5 +1,6 @@
 ---
 import ParentLink from "./ParentLink.astro";
+import { collectionDetails } from "../data/collections";
 import { folderMemoryPhotos, memoryMonths, memoryPhotos as memories } from "../data/memories";
 
 interface Props {
@@ -8,6 +9,7 @@ interface Props {
 
 const { mode = "standalone" } = Astro.props;
 const isOverlay = mode === "overlay";
+const { title, meta } = collectionDetails.memory;
 const sheetColumns = 17;
 const flightSlots = [57, 59, 61, 75, 77];
 const sheet = Array.from({ length: sheetColumns * 11 }, (_, index) => {
@@ -32,7 +34,7 @@ const sheet = Array.from({ length: sheetColumns * 11 }, (_, index) => {
       <header class="memory-header" data-memory-reveal>
         <ParentLink label="Home" href={isOverlay ? undefined : "/"} {...(isOverlay ? { "data-memory-close": "" } : {})} />
         <div>
-          <h1>Memory</h1>
+          <h1>{title}</h1>
           <p>{memories.length} photographs</p>
         </div>
       </header>
@@ -63,7 +65,7 @@ const sheet = Array.from({ length: sheetColumns * 11 }, (_, index) => {
           </filter>
         </svg>
         <div class="memory-intro-copy">
-          <h2>Photographs I want to remember.</h2>
+          <h2>{meta}.</h2>
           <p>Places, light, and small details I want to keep.</p>
           <a class="memory-browse" href={`#memory-archive-${mode}`} data-memory-browse>
             View photographs <span aria-hidden="true">↓</span>

@@ -74,7 +74,7 @@ const back = `M0,26 A26,26 0 0 1 26,0 L154,0 A26,26 0 0 1 180,26
       data-folder-flap
       class:list={["flap absolute inset-x-0 top-[24%] bottom-0 z-10 inset-ring inset-ring-white/60 [transform-origin:bottom_center] [box-shadow:0_-2px_6px_-1px_rgb(0_0_0/0.08)]", isFinds && "finds-home-face"]}
     >
-      {isFinds ? <><span class="finds-label-frame"><span>Finds</span><span class="finds-drawer-count">{finds.length.toString().padStart(2, "0")}</span></span><span class="finds-metal-handle" aria-hidden="true" /><span class="finds-home-meta">A small card index</span></> : (
+      {isFinds ? <><span class="finds-label-frame"><span>{title}</span><span class="finds-drawer-count">{finds.length.toString().padStart(2, "0")}</span></span><span class="finds-metal-handle" aria-hidden="true" /><span class="finds-home-meta">{meta}</span></> : (
       <div class="absolute inset-x-0 bottom-0 flex items-end justify-between p-5">
         <div class="min-w-0">
           <div class="flex items-center gap-2">

@@ -5,6 +5,22 @@ import test from "node:test";
 const dist = new URL("../dist/", import.meta.url);
 const read = path => readFileSync(new URL(path, dist), "utf8");
 const parents = html => [...html.matchAll(/<a\b[^>]*\sdata-parent-navigation(?=[\s=>])[^>]*>[\s\S]*?<\/a>/g)].map(match => match[0]);
+const collectionPages = [
+  ["what-i-use", "uses"],
+  ["projects", "projects"],
+  ["music", "music"],
+  ["memory", "memory"],
+  ["thoughts", "writing"],
+  ["x-threads", "x-bookmarks"],
+];
+
+function collectionStage(html, hook, mode) {
+  const opening = html.match(new RegExp(`<[^>]+data-${hook}-stage="${mode}"[^>]*>`))?.[0];
+  assert.ok(opening, `${hook} ${mode}`);
+  const header = html.slice(html.indexOf(opening)).match(/<header\b[^>]*>[\s\S]*?<\/header>/)?.[0];
+  assert.ok(header, `${hook} ${mode} header`);
+  return { opening, header };
+}
 
 test("selector text in an Inspired link is not a parent navigation control", () => {
   assert.equal(parents('<a href="/thoughts" data-selector="[data-parent-navigation]">Back navigation</a>').length,0);
@@ -39,14 +55,10 @@ test("all standalone pages return to their explicit parent, including direct art
 
 test("homepage overlay returns are buttons wired to the existing animation controller", () => {
   const html = read("index.html");
-  for (const hook of ["uses", "projects", "music", "memory", "writing", "x-bookmarks"]) {
-    const opening = html.match(new RegExp(`<[^>]+data-${hook}-stage="overlay"[^>]*>`))?.[0];
-    assert.ok(opening, hook);
+  for (const [, hook] of collectionPages) {
+    const { opening, header } = collectionStage(html, hook, "overlay");
     assert.match(opening, /\bdata-collection-overlay(?=[\s=>])/, `${hook} must participate in shared overlay coverage`);
     assert.match(opening, /\binert\b/, `${hook} must not expose a hidden return control`);
-    const start = html.indexOf(opening);
-    const header = html.slice(start).match(/<header\b[^>]*>[\s\S]*?<\/header>/)?.[0];
-    assert.ok(header, hook);
     const button = header.match(/<button\b[^>]*data-parent-navigation\b[^>]*>/)?.[0];
     assert.ok(button, hook);
     assert.ok(button.includes(`data-${hook}-close`), hook);
@@ -59,18 +71,16 @@ test("homepage overlay returns are buttons wired to the existing animation contr
 });
 
 test("every collection URL renders its explicit standalone showcase and Home control", () => {
-  for (const [slug, hook] of [
-    ["what-i-use", "uses"],
-    ["projects", "projects"],
-    ["music", "music"],
-    ["memory", "memory"],
-    ["thoughts", "writing"],
-    ["x-threads", "x-bookmarks"],
-  ]) {
+  const home = read("index.html");
+  const heading = header => header.match(/<h1\b[^>]*>([^<]+)<\/h1>/)?.[1];
+  for (const [slug, hook] of collectionPages) {
     const html = read(`${slug}/index.html`);
-    const opening = html.match(new RegExp(`<[^>]+data-${hook}-stage="standalone"[^>]*>`))?.[0];
-    assert.ok(opening, slug);
+    const { opening, header } = collectionStage(html, hook, "standalone");
     assert.doesNotMatch(opening, /\bdata-collection-overlay(?=[\s=>])/, `${slug} must remain standalone`);
+    const title = heading(header);
+    assert.ok(title, slug);
+    assert.equal(heading(collectionStage(home, hook, "overlay").header), title, slug);
+    assert.ok(html.includes(`<title>${title} - Justin</title>`), slug);
     const controls = parents(html);
     assert.equal(controls.length, 1, slug);
     assert.match(controls[0], /href="\/"/, slug);

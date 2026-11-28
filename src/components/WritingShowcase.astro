@@ -4,6 +4,7 @@ import { render } from "astro:content";
 import { Icon } from "astro-icon/components";
 import { getPublishedThoughts } from "../lib/published-thoughts";
 import LocalTimeFooter from "./LocalTimeFooter.astro";
+import { collectionDetails } from "../data/collections";
 
 interface Props {
   mode: "overlay" | "standalone";
@@ -36,7 +37,7 @@ const formatDate = (date: Date) =>
     <header class="writing-header">
       <ParentLink label="Home" href={isOverlay ? undefined : "/"} {...(isOverlay ? {"data-writing-close": ""} : {})} />
       <div data-writing-reveal>
-        <h1>Thoughts</h1>
+        <h1>{collectionDetails.writing.title}</h1>
         <p>{posts.length} {posts.length === 1 ? "thought" : "thoughts"}</p>
       </div>
     </header>

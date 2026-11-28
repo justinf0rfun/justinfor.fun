@@ -29,62 +29,38 @@ export interface Collection {
   layout: "uses" | "projects" | "music" | "writing" | "memory" | "x-bookmarks";
 }
 
-export const collections: Collection[] = [
-  {
-    slug: "what-i-use",
-    title: "What I Use",
-    meta: "Tools I use every day",
-    layout: "uses",
-    items: folderPreviewUses.map(({ logo, name }) => ({ kind: "logo", logo, label: name })),
-  },
-  {
-    slug: "projects",
-    title: "Projects",
-    meta: projectsSummary,
-    layout: "projects",
-    items: projects.map(({ image, preview }) => ({ kind: "photo", src: image, ratio: "1200/630", ...preview })),
-  },
-  {
-    slug: "music",
-    title: "Music",
-    meta: `${musicTracks.length} tracks on repeat`,
-    layout: "music",
-    items: [],
-  },
-  {
-    slug: "memory",
-    title: "Memory",
-    meta: "Photographs I want to remember",
-    layout: "memory",
-    items: folderMemoryPhotos.map((photo, index) => ({
-      kind: "photo",
-      src: photo.src,
-      ratio: `${photo.width}/${photo.height}`,
-      ...memoryPreviewShapes[index],
-    })),
-  },
-  {
-    slug: "thoughts",
-    title: "Thoughts",
-    meta: "Ideas I’m working through",
-    layout: "writing",
-    items: [],
-  },
-  {
-    slug: "x-threads",
-    title: "Finds",
-    meta: "Threads, podcasts, and articles worth sharing",
-    layout: "x-bookmarks",
-    items: folderXBookmarks.map((bookmark) => ({
-      kind: "note",
-      note: `@${bookmark.snapshot.authorHandle}`,
-      body: [
-        bookmark.snapshot.text.startsWith("https://t.co/")
-          ? "Media post saved from X."
-          : bookmark.snapshot.text,
-      ],
-    })),
-  },
+export const collectionDetails = {
+  uses: { slug: "what-i-use", title: "What I Use", meta: "Tools I use every day" },
+  projects: { slug: "projects", title: "Projects", meta: projectsSummary },
+  music: { slug: "music", title: "Music", meta: `${musicTracks.length} tracks on repeat` },
+  memory: { slug: "memory", title: "Memory", meta: "Photographs I want to remember" },
+  writing: { slug: "thoughts", title: "Thoughts", meta: "Ideas I’m working through" },
+  "x-bookmarks": { slug: "x-threads", title: "Finds", meta: "A small card index" },
+} satisfies Record<Collection["layout"], Pick<Collection, "slug" | "title" | "meta">>;
+
+const withPreview = (layout: Collection["layout"], items: CollectionItem[]): Collection =>
+  ({ ...collectionDetails[layout], layout, items });
+
+export const collections = [
+  withPreview("uses", folderPreviewUses.map(({ logo, name }) => ({ kind: "logo", logo, label: name }))),
+  withPreview("projects", projects.map(({ image, preview }) => ({ kind: "photo", src: image, ratio: "1200/630", ...preview }))),
+  withPreview("music", []),
+  withPreview("memory", folderMemoryPhotos.map((photo, index) => ({
+    kind: "photo",
+    src: photo.src,
+    ratio: `${photo.width}/${photo.height}`,
+    ...memoryPreviewShapes[index],
+  }))),
+  withPreview("writing", []),
+  withPreview("x-bookmarks", folderXBookmarks.map((bookmark) => ({
+    kind: "note",
+    note: `@${bookmark.snapshot.authorHandle}`,
+    body: [
+      bookmark.snapshot.text.startsWith("https://t.co/")
+        ? "Media post saved from X."
+        : bookmark.snapshot.text,
+    ],
+  }))),
 ];
 
 /* A stack of identically-shaped cards reads as a template. Cycling shapes and

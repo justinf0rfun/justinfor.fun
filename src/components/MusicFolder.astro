@@ -1,17 +1,19 @@
 ---
 import RecordRack from "./RecordRack.astro";
+import { collectionDetails } from "../data/collections";
 import { musicTracks } from "../data/music";
 interface Props { class?: string; }
 const { class: className = "" } = Astro.props;
+const { slug, title, meta } = collectionDetails.music;
 ---
-<a class:list={["music-folder", className]} href="/music" draggable="false" data-folder="music" data-music-entry aria-label={`Open Music, ${musicTracks.length} tracks on repeat`}>
+<a class:list={["music-folder", className]} href={`/${slug}`} draggable="false" data-folder={slug} data-music-entry aria-label={`Open ${title}, ${meta}`}>
   <div class="music-crate">
     <div class="music-crate-well" aria-hidden="true"></div>
     <div class="music-crate-records"><RecordRack compact id="music-mini" /></div>
     <div class="music-crate-front">
       <span class="music-crate-grip" aria-hidden="true"></span>
       <span class="music-crate-label">
-        <span class="music-crate-title">Music</span>
+        <span class="music-crate-title">{title}</span>
         <span class="music-crate-count">{musicTracks.length} tracks</span>
       </span>
     </div>

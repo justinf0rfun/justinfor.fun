@@ -1,6 +1,7 @@
 ---
 import ParentLink from "./ParentLink.astro";
-import { projects, projectsSummary } from "../data/projects";
+import { collectionDetails } from "../data/collections";
+import { projects } from "../data/projects";
 
 interface Props {
   mode: "overlay" | "standalone";
@@ -8,6 +9,7 @@ interface Props {
 
 const { mode } = Astro.props;
 const isOverlay = mode === "overlay";
+const { title, meta } = collectionDetails.projects;
 ---
 
 <div
@@ -21,8 +23,8 @@ const isOverlay = mode === "overlay";
   <header class="projects-bar">
     <ParentLink label="Home" href={isOverlay ? undefined : "/"} {...(isOverlay ? {"data-projects-close": ""} : {})} />
     <div>
-      <h1>Projects</h1>
-      <p>{projectsSummary}</p>
+      <h1>{title}</h1>
+      <p>{meta}</p>
     </div>
   </header>
 
