@@ -1,5 +1,6 @@
 ---
 import ParentLink from "./ParentLink.astro";
+import { collectionOverlayAttributes } from "./collection-overlay-attributes";
 import { collectionDetails } from "../data/collections";
 import { folderMemoryPhotos, memoryMonths, memoryPhotos as memories } from "../data/memories";
 
@@ -9,6 +10,7 @@ interface Props {
 
 const { mode = "standalone" } = Astro.props;
 const isOverlay = mode === "overlay";
+const titleId = "memory-title-overlay";
 const { title, meta } = collectionDetails.memory;
 const sheetColumns = 17;
 const flightSlots = [57, 59, 61, 75, 77];
@@ -25,19 +27,14 @@ const sheet = Array.from({ length: sheetColumns * 11 }, (_, index) => {
 <section
   class:list={["memory-page", isOverlay && "is-overlay", !isOverlay && "is-open"]}
   data-memory-stage={mode}
-  data-collection-overlay={isOverlay || undefined}
-  role={isOverlay ? "dialog" : undefined}
-  aria-modal={isOverlay ? "true" : undefined}
-  aria-labelledby={isOverlay ? "memory-title-overlay" : undefined}
-  aria-hidden={isOverlay ? "true" : undefined}
-  inert={isOverlay ? true : undefined}
+  {...collectionOverlayAttributes(isOverlay, titleId)}
 >
   <div class="memory-entry" data-memory-entry>
     <div class="memory-scene" data-memory-scene>
       <header class="memory-header" data-memory-reveal>
         <ParentLink label="Home" href={isOverlay ? undefined : "/"} {...(isOverlay ? { "data-memory-close": "" } : {})} />
         <div>
-          <h1 id={isOverlay ? "memory-title-overlay" : undefined}>{title}</h1>
+          <h1 id={isOverlay ? titleId : undefined}>{title}</h1>
           <p>{memories.length} photographs</p>
         </div>
       </header>

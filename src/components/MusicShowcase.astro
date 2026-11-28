@@ -1,6 +1,7 @@
 ---
 import ParentLink from "./ParentLink.astro";
 import RecordRack from "./RecordRack.astro";
+import { collectionOverlayAttributes } from "./collection-overlay-attributes";
 import { Icon } from "astro-icon/components";
 import { collectionDetails } from "../data/collections";
 import { musicTracks, type MusicService } from "../data/music";
@@ -8,15 +9,16 @@ import { INITIAL_RECORD } from "../lib/record-rack";
 interface Props { mode?: "standalone" | "overlay"; }
 const { mode = "standalone" } = Astro.props;
 const isOverlay = mode === "overlay";
+const titleId = `music-title-${mode}`;
+const stageAttributes = { ...collectionOverlayAttributes(isOverlay, titleId), "aria-labelledby": titleId };
 const { title, meta } = collectionDetails.music;
 const services: Record<MusicService,{name:string;icon:string}> = {"apple-music":{name:"Apple Music",icon:"ph:apple-logo-fill"},spotify:{name:"Spotify",icon:"simple-icons:spotify"}};
 ---
 <main class:list={["music-page",isOverlay&&"is-overlay"]} data-record-page data-music-preview data-music-stage={mode}
-  data-collection-overlay={isOverlay || undefined} data-music-view="browse" aria-hidden={isOverlay?"true":undefined}
-  inert={isOverlay?true:undefined} role={isOverlay?"dialog":undefined} aria-modal={isOverlay?"true":undefined} aria-labelledby={`music-title-${mode}`}>
+  data-music-view="browse" {...stageAttributes}>
   <header class="music-header">
     <ParentLink label="Home" href={isOverlay?undefined:"/"} {...(isOverlay?{"data-music-close":""}:{})} />
-    <div><h1 id={`music-title-${mode}`}>{title}</h1><p>{meta}</p></div>
+    <div><h1 id={titleId}>{title}</h1><p>{meta}</p></div>
   </header>
   <div class="music-record-area"><RecordRack id={`music-${mode}`} /></div>
   <footer class="music-browse" data-record-browse>

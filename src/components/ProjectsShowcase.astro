@@ -1,5 +1,6 @@
 ---
 import ParentLink from "./ParentLink.astro";
+import { collectionOverlayAttributes } from "./collection-overlay-attributes";
 import { collectionDetails } from "../data/collections";
 import { projects } from "../data/projects";
 
@@ -9,24 +10,20 @@ interface Props {
 
 const { mode } = Astro.props;
 const isOverlay = mode === "overlay";
+const titleId = "projects-title-overlay";
 const { title, meta } = collectionDetails.projects;
 ---
 
 <div
   class:list={["projects-stage", isOverlay && "is-overlay", !isOverlay && "is-open"]}
   data-projects-stage={mode}
-  data-collection-overlay={isOverlay || undefined}
-  role={isOverlay ? "dialog" : undefined}
-  aria-modal={isOverlay ? "true" : undefined}
-  aria-labelledby={isOverlay ? "projects-title-overlay" : undefined}
+  {...collectionOverlayAttributes(isOverlay, titleId)}
   data-project-state={isOverlay ? "closed" : "open"}
-  aria-hidden={isOverlay ? "true" : undefined}
-  inert={isOverlay ? true : undefined}
 >
   <header class="projects-bar">
     <ParentLink label="Home" href={isOverlay ? undefined : "/"} {...(isOverlay ? {"data-projects-close": ""} : {})} />
     <div>
-      <h1 id={isOverlay ? "projects-title-overlay" : undefined}>{title}</h1>
+      <h1 id={isOverlay ? titleId : undefined}>{title}</h1>
       <p>{meta}</p>
     </div>
   </header>

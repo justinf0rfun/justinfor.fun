@@ -1,21 +1,22 @@
 ---
 import ParentLink from "./ParentLink.astro";
 import FindsCabinet from "./FindsCabinet";
+import { collectionOverlayAttributes } from "./collection-overlay-attributes";
 import { finds } from "../data/finds";
 import { collectionDetails } from "../data/collections";
 interface Props { mode: "overlay" | "standalone"; }
 const { mode } = Astro.props;
 const isOverlay = mode === "overlay";
+const titleId = "x-bookmarks-title-overlay";
 ---
 <main class:list={["x-bookmarks-stage", isOverlay && "is-overlay", !isOverlay && "is-open"]}
-  data-x-bookmarks-stage={mode} data-collection-overlay={isOverlay || undefined}
+  data-x-bookmarks-stage={mode} {...collectionOverlayAttributes(isOverlay, titleId)}
   data-x-bookmarks-state={isOverlay ? "closed" : "open"}
-  role={isOverlay ? "dialog" : undefined} aria-modal={isOverlay ? "true" : undefined} aria-labelledby={isOverlay ? "x-bookmarks-title-overlay" : undefined}
-  aria-hidden={isOverlay ? "true" : undefined} inert={isOverlay ? true : undefined} tabindex={isOverlay ? -1 : undefined}>
+  tabindex={isOverlay ? -1 : undefined}>
   <div class="x-bookmarks-index">
     <header class="x-bookmarks-header">
       <ParentLink label="Home" href={isOverlay ? undefined : "/"} {...(isOverlay ? { "data-x-bookmarks-close": "" } : {})} />
-      <div><h1 id={isOverlay ? "x-bookmarks-title-overlay" : undefined}>{collectionDetails["x-bookmarks"].title}</h1><p>{finds.length} cards, a few connections.</p></div>
+      <div><h1 id={isOverlay ? titleId : undefined}>{collectionDetails["x-bookmarks"].title}</h1><p>{finds.length} cards, a few connections.</p></div>
     </header>
     <div class="x-bookmarks-intro"><h2>One thing leads to another.</h2><p>A small card index of things worth coming back to.</p></div>
     <FindsCabinet client:load />

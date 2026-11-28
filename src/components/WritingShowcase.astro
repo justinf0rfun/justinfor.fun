@@ -1,5 +1,6 @@
 ---
 import ParentLink from "./ParentLink.astro";
+import { collectionOverlayAttributes } from "./collection-overlay-attributes";
 import { render } from "astro:content";
 import { Icon } from "astro-icon/components";
 import { getPublishedThoughts } from "../lib/published-thoughts";
@@ -12,6 +13,7 @@ interface Props {
 
 const { mode } = Astro.props;
 const isOverlay = mode === "overlay";
+const titleId = "writing-title-overlay";
 const posts = await getPublishedThoughts();
 const renderedPosts = await Promise.all(
   posts.map(async (post) => ({ post, Content: (await render(post)).Content })),
@@ -28,19 +30,14 @@ const formatDate = (date: Date) =>
 <main
   class:list={["writing-stage", isOverlay && "is-overlay", !isOverlay && "is-open"]}
   data-writing-stage={mode}
-  data-collection-overlay={isOverlay || undefined}
-  role={isOverlay ? "dialog" : undefined}
-  aria-modal={isOverlay ? "true" : undefined}
-  aria-labelledby={isOverlay ? "writing-title-overlay" : undefined}
+  {...collectionOverlayAttributes(isOverlay, titleId)}
   data-writing-state={isOverlay ? "closed" : "open"}
-  aria-hidden={isOverlay ? "true" : undefined}
-  inert={isOverlay ? true : undefined}
 >
   <div class="writing-index">
     <header class="writing-header">
       <ParentLink label="Home" href={isOverlay ? undefined : "/"} {...(isOverlay ? {"data-writing-close": ""} : {})} />
       <div data-writing-reveal>
-        <h1 id={isOverlay ? "writing-title-overlay" : undefined}>{collectionDetails.writing.title}</h1>
+        <h1 id={isOverlay ? titleId : undefined}>{collectionDetails.writing.title}</h1>
         <p>{posts.length} {posts.length === 1 ? "thought" : "thoughts"}</p>
       </div>
     </header>
