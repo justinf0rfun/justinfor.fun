@@ -1,4 +1,4 @@
-import { xBookmarks } from "./x-bookmarks";
+import { xBookmarks } from "./x-bookmarks.ts";
 
 // Editorial titles and topical links; the author's snapshot and Justin's take stay separate.
 const index = [
@@ -7,10 +7,6 @@ const index = [
   { id: "2088302050706686198", number: "003", title: "A map of AI engineering", topics: ["engineering", "learning"], links: [{ id: "2088951405155426757", reason: "A closer look at the tools used in engineering." }, { id: "2089996330861224324", reason: "A different approach to acquiring technical skills." }] },
   { id: "2087427868343373919", number: "004", title: "A saved post by Addy Osmani", topics: ["inbox"], links: [] },
 ];
-
-const savedFinds = xBookmarks.map(source => ({ ...source, mock: false, ...(index.find(note => note.id === source.id) ?? {
-  number: source.id, title: `Saved from @${source.snapshot.authorHandle}`, topics: ["inbox"], links: [],
-}) }));
 
 const samples = [
   { id: "sample-feedback", title: "Shorten the feedback loop", topic: "learning", text: "Try a small version before explaining the whole idea. A working experiment gives the next question somewhere concrete to begin.", related: "sample-prototype", reason: "A prototype is one way to make a feedback loop tangible." },
@@ -27,11 +23,19 @@ const samples = [
   { id: "sample-connections", title: "A connection needs a reason", topic: "inbox", text: "Two notes can share a topic without saying the same thing. Write down whether one supports, challenges, or gives a practical example of the other.", related: "sample-context", reason: "The reason for a connection is useful context in its own right." },
 ];
 
-export const finds = [...savedFinds, ...samples.map((sample, i) => ({
-  id: sample.id, number: String(i + 5).padStart(3, "0"), title: sample.title, topics: [sample.topic],
-  links: [{ id: sample.related, reason: sample.reason }], mock: true, url: "", savedAt: "", thought: "",
-  snapshot: { authorName: "", authorHandle: "", authorUrl: "", avatarUrl: "", publishedAt: "", text: sample.text },
-}))];
+export function createFinds(bookmarks: ReadonlyArray<(typeof xBookmarks)[number]>) {
+  const savedFinds = bookmarks.map(source => ({ ...source, mock: false, ...(index.find(note => note.id === source.id) ?? {
+    number: source.id, title: `Saved from @${source.snapshot.authorHandle}`, topics: ["inbox"], links: [],
+  }) }));
+
+  return [...savedFinds, ...samples.map((sample, i) => ({
+    id: sample.id, number: String(i + 5).padStart(3, "0"), title: sample.title, topics: [sample.topic],
+    links: [{ id: sample.related, reason: sample.reason }], mock: true, url: "", savedAt: "", thought: "",
+    snapshot: { authorName: "", authorHandle: "", authorUrl: "", avatarUrl: "", publishedAt: "", text: sample.text },
+  }))];
+}
+
+export const finds = createFinds(xBookmarks);
 export const findDrawers = [
   { id: "all", label: "All finds" },
   { id: "learning", label: "Learning" },

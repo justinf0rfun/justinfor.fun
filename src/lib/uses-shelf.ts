@@ -1,4 +1,4 @@
-import { folderPreviewUses, hardwareUses, useSections } from "../data/uses";
+import { folderPreviewUses, hardwareUses, useSections } from "../data/uses.ts";
 
 export const usesCategories = ["All", "AI", "Software", "Hardware", "Archived"];
 

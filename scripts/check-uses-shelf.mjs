@@ -1,20 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { readFileSync } from "node:fs";
-import { stripTypeScriptTypes } from "node:module";
-import { runInNewContext } from "node:vm";
-
-// Evaluate the data-only module without a production bundler or browser.
-const data = stripTypeScriptTypes(readFileSync(new URL("../src/data/uses.ts", import.meta.url), "utf8")).replace(/^export /gm, "");
-const model = stripTypeScriptTypes(readFileSync(new URL("../src/lib/uses-shelf.ts", import.meta.url), "utf8")).replace(/^import .*;$/gm, "").replace(/^export /gm, "");
-const { items, categories, inset, tilt } = runInNewContext(`${data}\n${model}\n({items:usesShelfItems,categories:usesCategories,inset:shelfInset,tilt:shelfTilt})`);
+import { shelfInset as inset, shelfTilt as tilt, usesCategories as categories, usesShelfItems as items } from "../src/lib/uses-shelf.ts";
 
 test("the shelf preserves all current items, links and four ordered folder targets", () => {
   assert.equal(items.length, 51);
   assert.equal(new Set(items.map(item => item.id)).size, items.length);
   assert.equal(items.filter(item => item.category === "Hardware").length, 8);
-  assert.deepEqual(Array.from(items.slice(0,4),item=>item.name), ["ChatGPT", "Claude Code", "Dia", "Raycast"]);
-  assert.deepEqual(Array.from(items.slice(0,4),item=>item.preview), [0,1,2,3]);
+  assert.deepEqual(items.slice(0, 4).map(item => item.name), ["ChatGPT", "Claude Code", "Dia", "Raycast"]);
+  assert.deepEqual(items.slice(0, 4).map(item => item.preview), [0,1,2,3]);
   for (const item of items) {
     assert.ok(categories.includes(item.category));
     assert.ok(item.width>0 && item.height>0 && item.size>0);

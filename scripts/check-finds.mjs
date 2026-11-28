@@ -1,12 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { readFileSync } from "node:fs";
-import { stripTypeScriptTypes } from "node:module";
-import { runInNewContext } from "node:vm";
+import { createFinds, finds, findDrawers, inDrawer } from "../src/data/finds.ts";
+import { orderXBookmarks, xBookmarks } from "../src/data/x-bookmarks.ts";
 import { cardPose, clampCard, fanLayout, foldedCardOffset, followFind, stackLift } from "../src/lib/finds-motion.ts";
-const records = JSON.parse(readFileSync(new URL("../src/data/x-bookmarks.json", import.meta.url)));
-const code = stripTypeScriptTypes(readFileSync(new URL("../src/data/finds.ts", import.meta.url), "utf8").replace(/^import .*;$/m, "")).replace(/^export /gm, "");
-const { finds, findDrawers, inDrawer } = runInNewContext(`${code}\n({finds,findDrawers,inDrawer})`, { xBookmarks: records });
 test("original Mantras geometry and finite navigation survive fractional movement", () => {
  assert.deepEqual(cardPose(1, 1), { x: 0, y: 160, z: 0 });
  assert.deepEqual(cardPose(2, 1, 2), { x: 48, y: 24, z: 2 });
@@ -53,21 +49,24 @@ test("nearby cards keep their full spring lift while distant residual motion tuc
   assert.equal(stackLift(-spread - 2, spread), stackLift(spread + 2, spread));
  }
 });
-test("a newly saved source is readable in Unfiled before editorial metadata is added", () => {
- const added = { ...records[0], id: "a-new-source" };
- const { finds: next } = runInNewContext(`${code}\n({finds})`, { xBookmarks: [...records, added] });
- const note = next.find(note => note.id === added.id);
+test("a newer source appended out of order appears first and is readable in Unfiled", () => {
+ const added = { ...xBookmarks[0], id: "a-new-source", savedAt: new Date(Date.parse(xBookmarks[0].savedAt) + 1000).toISOString() };
+ const source = [...xBookmarks.toReversed(), added];
+ const next = createFinds(orderXBookmarks(source));
+ const note = next[0];
+ assert.deepEqual(next.filter(note => !note.mock).map(note => note.id), [added.id, ...xBookmarks.map(bookmark => bookmark.id)]);
+ assert.equal(source.at(-1), added);
  assert.equal(note.url, added.url); assert.equal(note.number, added.id);
- assert.deepEqual(Array.from(note.topics), ["inbox"]); assert.equal(note.thought, added.thought);
+ assert.deepEqual(note.topics, ["inbox"]); assert.equal(note.thought, added.thought);
 });
 test("every source is retained, every drawer has enough cards, and links cross drawers", () => {
- assert.equal(finds.length, records.length + 12);
- assert.equal(finds.filter(note => !note.mock).length, records.length);
+ assert.equal(finds.length, xBookmarks.length + 12);
+ assert.deepEqual(finds.filter(note => !note.mock).map(note => note.id), xBookmarks.map(bookmark => bookmark.id));
  assert.equal(new Set(finds.map(note => note.id)).size, finds.length);
- for (const source of records) {
+ for (const source of xBookmarks) {
   const note = finds.find(note => note.id === source.id);
   for (const field of ["url", "thought", "savedAt"]) assert.equal(note[field], source[field]);
-  assert.equal(JSON.stringify(note.snapshot), JSON.stringify(source.snapshot));
+  assert.deepEqual(note.snapshot, source.snapshot);
   for (const link of note.links) { assert.ok(finds.some(target => target.id === link.id)); assert.ok(link.reason); assert.notEqual(link.id, note.id); }
  }
  for (const drawer of findDrawers) assert.ok(finds.filter(note => inDrawer(note, drawer.id)).length >= 5);
@@ -78,5 +77,5 @@ test("every source is retained, every drawer has enough cards, and links cross d
  const map = finds.find(note => note.number === "003");
  assert.ok(inDrawer(map, "learning") && inDrawer(map, "engineering"));
  assert.ok(map.links.some(link => !inDrawer(finds.find(note => note.id === link.id), "learning")));
- assert.deepEqual(Array.from(finds.find(note => note.number === "004").topics), ["inbox"]);
+ assert.deepEqual(finds.find(note => note.number === "004").topics, ["inbox"]);
 });
