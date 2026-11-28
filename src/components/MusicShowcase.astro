@@ -9,12 +9,6 @@ const { mode = "standalone" } = Astro.props;
 const isOverlay = mode === "overlay";
 const services: Record<MusicService,{name:string;icon:string}> = {"apple-music":{name:"Apple Music",icon:"ph:apple-logo-fill"},spotify:{name:"Spotify",icon:"simple-icons:spotify"}};
 ---
-{!isOverlay && <script is:inline>
-  let musicMode="system";
-  try { const saved=localStorage.getItem("home-theme"); if(["system","light","dark"].includes(saved))musicMode=saved; } catch {}
-  document.documentElement.dataset.homeMode=musicMode;
-  document.documentElement.dataset.homeTheme=musicMode==="system"?(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light"):musicMode;
-</script>}
 <main class:list={["music-page",isOverlay&&"is-overlay"]} data-record-page data-music-preview data-music-stage={mode} data-music-view="browse" aria-hidden={isOverlay?"true":undefined} inert={isOverlay?true:undefined} role={isOverlay?"dialog":undefined} aria-modal={isOverlay?"true":undefined} aria-labelledby={`music-title-${mode}`}>
   <header class="music-header">
     <ParentLink label="Home" href={isOverlay?undefined:"/"} {...(isOverlay?{"data-music-close":""}:{})} />

@@ -125,9 +125,6 @@ export function mountMusicPage(page: HTMLElement) {
       else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first?.focus();}
     }
   });
-  if(!overlay) {
-    const system=matchMedia("(prefers-color-scheme:dark)");system.addEventListener("change",()=>{if(document.documentElement.dataset.homeMode==="system")document.documentElement.dataset.homeTheme=system.matches?"dark":"light";});
-    rack.setActive(true);
-  }else rack.setActive(false);
+  rack.setActive(!overlay);
   update(INITIAL_RECORD);mountMusicPreviews(page);
 }

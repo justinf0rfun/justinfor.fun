@@ -22,7 +22,7 @@ const description = selected?.summary ?? "A reading shelf of fourteen engineerin
 const leadCover = (selected ?? books[0]).cover;
 ---
 
-<Layout {title} full surface="books">
+<Layout {title} full surface="books" theme="initial">
   <Fragment slot="head">
     {!selected && <BooksTransition target="shelf-books-cover" />}
     <meta name="page-type" content="software" />
@@ -35,10 +35,6 @@ const leadCover = (selected ?? books[0]).cover;
     {leadCover && <link rel="preload" as="image" href={leadCover} fetchpriority="high" />}
     <script is:inline>
       if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("m-enter");
-      let mode;
-      try { mode = localStorage.getItem("home-theme"); } catch {}
-      document.documentElement.dataset.homeTheme = mode === "light" || mode === "dark"
-        ? mode : matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
     </script>
   </Fragment>
 

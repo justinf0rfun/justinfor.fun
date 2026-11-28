@@ -8,17 +8,6 @@ const { mode } = Astro.props;
 const isOverlay = mode === "overlay";
 ---
 
-{!isOverlay && <script is:inline>
-  let usesMode = "system";
-  try {
-    const saved = localStorage.getItem("home-theme");
-    if (["system", "light", "dark"].includes(saved)) usesMode = saved;
-  } catch {}
-  document.documentElement.dataset.homeMode = usesMode;
-  document.documentElement.dataset.homeTheme = usesMode === "system"
-    ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : usesMode;
-</script>}
-
 <div class:list={["uses-stage", !isOverlay && "is-open"]} data-uses-stage={mode} aria-hidden={isOverlay ? "true" : undefined} inert={isOverlay ? true : undefined}>
   <header class="uses-bar">
     <ParentLink label="Home" href={isOverlay ? undefined : "/"} {...(isOverlay ? {"data-uses-close": ""} : {})} />
@@ -64,9 +53,5 @@ const isOverlay = mode === "overlay";
   const standalone = document.querySelector<HTMLElement>('[data-uses-stage="standalone"]');
   if (standalone) {
     addEventListener("keydown", event => { if (event.key === "Escape") location.assign("/"); });
-    const system = matchMedia("(prefers-color-scheme: dark)");
-    system.addEventListener("change", () => {
-      if (document.documentElement.dataset.homeMode === "system") document.documentElement.dataset.homeTheme = system.matches ? "dark" : "light";
-    });
   }
 </script>

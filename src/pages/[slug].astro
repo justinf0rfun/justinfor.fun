@@ -23,7 +23,7 @@ const isMemory = collection.layout === "memory";
 const isXBookmarks = collection.layout === "x-bookmarks";
 ---
 
-<Layout title={`${collection.title} - Justin`} full surface={isProjects ? "projects" : undefined}>
+<Layout title={`${collection.title} - Justin`} full surface={isProjects ? "projects" : undefined} theme={isUses || isMusic ? "live" : undefined}>
   {
     isUses ? (
       <UsesGrid mode="standalone" />

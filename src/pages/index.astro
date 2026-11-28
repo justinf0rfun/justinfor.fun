@@ -23,20 +23,9 @@ import { collections } from "../data/collections";
 import { folderMusicTracks } from "../data/music";
 ---
 
-<Layout surface="home">
+<Layout surface="home" theme="live">
   <Fragment slot="head">
     <BooksTransition target="home-books-cover" />
-    <script is:inline>
-      let mode = "system";
-      try {
-        const saved = localStorage.getItem("home-theme");
-        if (["system", "light", "dark"].includes(saved)) mode = saved;
-      } catch {}
-      document.documentElement.dataset.homeMode = mode;
-      document.documentElement.dataset.homeTheme = mode === "system"
-        ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
-        : mode;
-    </script>
     {
       folderMusicTracks.map(
         (track) =>
