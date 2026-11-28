@@ -126,6 +126,49 @@ describe("Memory publishing CLI", { skip: process.platform === "win32" && "The f
     assert.equal(published[0].src, "http://127.0.0.1:8787/previews/memory/2026/12/local.jpg");
   });
 
+  test("the upload and public URL use the same encoded path while preserving logical object keys", async t => {
+    const cases = [
+      ["quiet", "memory/2026/08/quiet.jpg", "memory/2026/08/quiet.jpg"],
+      ["street view", "memory/2026/08/street view.jpg", "memory/2026/08/street%20view.jpg"],
+      ["street #2", "memory/2026/08/street #2.jpg", "memory/2026/08/street%20%232.jpg"],
+      ["100%20", "memory/2026/08/100%20.jpg", "memory/2026/08/100%2520.jpg"],
+      ["咖啡馆", "memory/2026/08/layer/咖啡馆.jpg", "memory/2026/08/layer/%E5%92%96%E5%95%A1%E9%A6%86.jpg"],
+    ];
+    const photos = cases.map(([, objectKey], index) => ({ ...photo(`item-${index}`), objectKey }));
+    const lab = await fixture(t, photos, cases.map(([filename]) => filename));
+    const destinations = cases.map(([, , encoded]) => `fixture-memory/${encoded}`);
+    const baseUrl = "https://media.example.test/previews";
+    const options = ["--public-base-url", `${baseUrl}/`];
+    const planned = lab.run([...options, "--dry-run"]);
+    assert.equal(planned.status, 0, planned.stderr);
+    for (const destination of destinations) assert.ok(planned.stdout.includes(`r2://${destination}`));
+    assert.deepEqual(await lab.calls(), []);
+
+    const result = lab.run(options);
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual((await lab.calls()).map(call => call[3]), destinations);
+    assert.deepEqual(JSON.parse(await readFile(lab.manifest, "utf8")), photos.map((record, index) => ({
+      ...record, src: `${baseUrl}/${cases[index][2]}`,
+    })));
+  });
+
+  test("dot path segments fail preflight before any upload", async t => {
+    for (const segment of [".", ".."]) {
+      await t.test(segment, async subtest => {
+        const invalid = { ...photo("invalid"), objectKey: `memory/2026/08/${segment}/invalid.jpg` };
+        const lab = await fixture(subtest, [photo("first"), invalid], ["first", "invalid"]);
+        for (const args of [[], ["--dry-run"]]) {
+          const result = lab.run(args);
+          assert.equal(result.status, 1, result.stderr);
+          assert.match(result.stderr, /R2 object key for photo invalid contains a dot path segment/);
+          assert.doesNotMatch(result.stdout, /r2:\/\//);
+          assert.deepEqual(await lab.calls(), []);
+          assert.equal(await readFile(lab.manifest, "utf8"), lab.original);
+        }
+      });
+    }
+  });
+
   test("a missing later file prevents any upload or dry-run plan output", async t => {
     const lab = await fixture(t, [photo("first"), photo("missing")], ["first"]);
     for (const args of [[], ["--dry-run"]]) {

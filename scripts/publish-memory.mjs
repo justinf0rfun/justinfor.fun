@@ -61,9 +61,18 @@ for (const photo of photos) {
   }
   if (!file.isFile()) throw new Error(`Source is not a regular file for photo: ${photo.id}`);
   if (sources.has(source)) throw new Error(`Duplicate source file for photo ${photo.id}: ${source}`);
+  const segments = photo.objectKey.split("/");
+  if (segments.some(segment => segment === "." || segment === "..")) {
+    throw new Error(`R2 object key for photo ${photo.id} contains a dot path segment.`);
+  }
+  const encodedKey = segments.map(encodeURIComponent).join("/");
   await access(source, constants.R_OK);
   sources.add(source);
-  plan.set(photo.id, { source, destination: `${values.bucket}/${photo.objectKey}` });
+  plan.set(photo.id, {
+    source,
+    destination: `${values.bucket}/${encodedKey}`,
+    publicUrl: baseUrl && `${baseUrl}/${encodedKey}`,
+  });
 }
 
 const wrangler = resolve(
@@ -77,9 +86,10 @@ const replacement = temporary && join(temporary, "memories.json");
 let failureStatus = 0;
 try {
   if (replacement) {
-    const published = photos.map(photo => plan.has(photo.id)
-      ? { ...photo, src: `${baseUrl}/${photo.objectKey}` }
-      : photo);
+    const published = photos.map(photo => {
+      const upload = plan.get(photo.id);
+      return upload ? { ...photo, src: upload.publicUrl } : photo;
+    });
     const mode = (await stat(manifestPath)).mode;
     await writeFile(replacement, `${JSON.stringify(published, null, 2)}\n`, { mode });
   }
