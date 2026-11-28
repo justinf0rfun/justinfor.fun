@@ -25,6 +25,8 @@ Omitting `href` renders a `type="button"` control. Forward the existing overlay'
 
 Every collection declares an explicit supported layout and renders a shared parent control in its showcase. Folder owns the common flight and history handoff. When browser history starts a return flight, Folder reads the current URL again after the flight to honor any subsequent Back or Forward. Music can reverse its rack morph in flight and owns record selection history. Books keeps its native page navigation.
 
+Module-loaded anchor handlers use `isPlainLinkClick` when they replace native navigation. Their focus, audio and animation decisions stay with each feature. Books' cross-document hinge uses the same check inside its early inline script so it can prepare the first paint.
+
 ## Appearance and checks
 
 The component owns the 32px avatar, label, avatar-to-arrow hover/focus animation, focus ring, and reduced-motion treatment. Callers own placement; do not duplicate the component's visual CSS or add a second parent/close control for the same action.

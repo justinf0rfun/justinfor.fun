@@ -1,3 +1,5 @@
+import { isPlainLinkClick } from "../lib/link-click";
+
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
 const round = (value: number) => Math.round(value * 100) / 100;
 const easeInOut = (t: number) => t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
@@ -291,7 +293,7 @@ export function mountMemoryHero(stage: HTMLElement, reduced: MediaQueryList) {
 
   for (const link of [browse, chapterBrowse]) {
     link.addEventListener("click", (event) => {
-      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      if (!isPlainLinkClick(event)) return;
       event.preventDefault();
       archive.focus({ preventScroll: true });
       archive.scrollIntoView({ behavior: reduced.matches ? "instant" : "smooth" });

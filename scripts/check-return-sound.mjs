@@ -4,6 +4,7 @@ import { stripTypeScriptTypes } from "node:module";
 import { runInNewContext } from "node:vm";
 import { setImmediate } from "node:timers/promises";
 import test from "node:test";
+import { isPlainLinkClick } from "../src/lib/link-click.ts";
 import { createReturnSound } from "../src/lib/return-sound.ts";
 
 class Param {
@@ -96,6 +97,7 @@ function navigationFixture(playback = Promise.resolve(true)) {
   let now = 0, nextTimer = 0, sounds = 0;
   const mount = runInNewContext(`${source}\nmountReturnSound`, {
     Element, HTMLAnchorElement: Anchor,
+    isPlainLinkClick,
     createReturnSound: () => () => { sounds++; return playback; },
     document: { addEventListener: (type, callback) => listeners.set(type, callback), removeEventListener: type => listeners.delete(type) },
     window: { location: { assign: href => navigations.push(href) } },

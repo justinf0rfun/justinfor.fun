@@ -1,3 +1,4 @@
+import { isPlainLinkClick } from "../lib/link-click";
 import { revealBookJacketImage } from "./book-jacket";
 import {
   bookDistance, bookInkRadius, bookPose, bookTextTiming, bookX, closedBookClip,
@@ -313,7 +314,7 @@ export function mountBooksShelf(root: HTMLElement) {
     });
   });
   openLink.addEventListener("click", (event) => {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (!isPlainLinkClick(event)) return;
     event.preventDefault();
     show(selectedCopy().id);
   });

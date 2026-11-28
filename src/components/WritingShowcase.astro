@@ -621,6 +621,7 @@ const formatDate = (date: Date) =>
 </style>
 
 <script>
+  import { isPlainLinkClick } from "../lib/link-click";
   import { createThoughtTransition } from "../lib/thought-transition";
 
   const SNAP_POINTS = [0.25, 0.5, 0.75] as const;
@@ -744,13 +745,7 @@ const formatDate = (date: Date) =>
 
     selectors.forEach((selector) => {
       selector.addEventListener("click", (event) => {
-        if (
-          !desktopSplit.matches ||
-          event.metaKey ||
-          event.ctrlKey ||
-          event.shiftKey ||
-          event.altKey
-        ) return;
+        if (!desktopSplit.matches || !isPlainLinkClick(event)) return;
 
         const id = selector.dataset.writingSelect;
         if (!id) return;

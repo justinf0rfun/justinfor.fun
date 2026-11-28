@@ -1,3 +1,4 @@
+import { isPlainLinkClick } from "../lib/link-click";
 import { createReturnSound } from "../lib/return-sound";
 
 export function mountReturnSound() {
@@ -12,7 +13,7 @@ export function mountReturnSound() {
     const control = event.target.closest<HTMLElement>("[data-parent-navigation]");
     if (!control || (event.defaultPrevented && !control.hasAttribute("data-books-home"))) return;
     const playback = play();
-    if (event.defaultPrevented || !(control instanceof HTMLAnchorElement) || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey
+    if (event.defaultPrevented || !(control instanceof HTMLAnchorElement) || !isPlainLinkClick(event)
       || (control.target && control.target !== "_self")) return;
 
     event.preventDefault();

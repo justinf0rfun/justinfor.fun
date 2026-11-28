@@ -567,6 +567,7 @@ const sheet = Array.from({ length: sheetColumns * 11 }, (_, index) => {
 </style>
 
 <script>
+  import { isPlainLinkClick } from "../lib/link-click";
   import { mountMemoryHero } from "../scripts/memory-hero";
 
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
@@ -662,7 +663,7 @@ const sheet = Array.from({ length: sheetColumns * 11 }, (_, index) => {
 
     stage.querySelectorAll<HTMLAnchorElement>("[data-memory-photo]").forEach((photo) => {
       photo.addEventListener("click", (event) => {
-        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        if (!isPlainLinkClick(event)) return;
         event.preventDefault();
         const thumbnail = photo.querySelector("img")!;
         opener = photo;
