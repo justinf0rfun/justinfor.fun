@@ -5,9 +5,9 @@
 | Priority | Observed problem | Candidate and acceptance evidence |
 | --- | --- | --- |
 | Medium | Build reports large client chunks. Static analysis found high-cost Three and vendor renderer chunks behind dynamic imports. The Holo iframe starts about 181 KiB gzip of artwork and runtime on Home. | Measure cold browser request timing and preserve artwork provenance. Prototype splitting compact Holo art from interaction-only reveal assets. Check the entrance, early tear, first revealed frame and reset before changing loading behavior. |
-| Medium | Hidden Uses and Finds content hydrates with the homepage. Their uniquely deferrable code contributes about 17 KiB gzip in the measured build. | Compare initial hydration with loading on opening intent. Preserve SSR art, animation targets, first-click handling and history behavior. Verify a browser request difference before adding load coordination. |
-| Medium | The closed Memory overlay's wall includes 187 eager image slots across eight URLs. Three photos are absent from the five-photo home preview. | Measure the three exclusive URLs and test when the first wall frame needs them. Preserve the grid, archive and center-of-wall reveal while evaluating deferral. |
-| Medium | Music artwork is shared by the live compact rack and closed full rack. The baseline transferred about 5.98 MB of local artwork. | Identify the first visible cover window and measure fast browsing before changing loading. Preserve continuous flipping and the existing motion-artwork handoff. Hiding the full rack alone cannot remove the shared requests. |
+| Medium | Hidden Uses and Finds hydration has about 17 KiB of uniquely deferrable gzip code. Installed Astro import and renderer-completion signals do not guarantee feature readiness. | Profile main-thread cost before introducing an intent-based loader. A complete migration must preserve SSR art, wait for actual Uses/Finds initialization, handle a failed or superseded opening, and preserve standalone navigation. |
+| Medium | Music's compact and full racks share the same artwork. Both near-record loading and native lazy guards missed visible covers when bandwidth was limited before first use. | Compare prewarming and cold-open readiness policies before revisiting load timing. Preserve first-fast-scroll coverage and the existing motion-artwork handoff. |
+| Medium | A WebKit loopback probe intermittently reported an Alfred model request error during immediate Home-to-Thoughts navigation. The native route and Home link completed. Twelve isolated controls, including canceled navigation and a broken response body, did not reproduce the error. | Capture document errors, rejection events and request timing together during an affected full-page run before changing the renderer or fetch policy. |
 
 ## Decisions requiring confirmation
 
@@ -26,3 +26,12 @@
 - Deferring Holo's reveal artwork may affect the first tear when assets
   are still loading. Preserve the current entrance and first reveal
   until its loading policy is decided.
+- Memory's three overlay-exclusive photos are visible immediately in both
+  tested viewports. One is in the center row at the center of the wall.
+  Deferral under a cold, slow request needs a readiness wait or a first-frame
+  placeholder policy. The current wall keeps its eager source URLs.
+- With the current covers, Music's native-lazy prototype saved about 2.95 MB
+  before opening. Limiting bandwidth before opening exposed an undecoded cover
+  at the end of the opening morph and seven undecoded covers on the
+  first fast scroll. A new loading policy needs a cold-open readiness
+  or placeholder decision.

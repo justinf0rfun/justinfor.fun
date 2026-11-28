@@ -306,3 +306,57 @@ Removing source attributes would introduce a new media activation
 path. Deferring hydration would also introduce readiness coordination
 for the first flight. The scoped CSS change reuses the existing
 surface state and native image loading. [Browser-level image lazy loading](https://web.dev/articles/browser-level-image-lazy-loading)
+
+## 22 · Keep navigation intent with the anchor and the current feature
+
+Folder and Music share the primary-click rule for opening a homepage
+collection in the current document. Cmd/Ctrl activation takes the actual
+standalone link in a new tab. Enter and an ordinary click keep the
+existing overlay behavior.
+
+A related card or breadcrumb in Finds resolves one primary drawer before
+opening the reader. Clicking the selected card still prefers its current
+drawer. Related handoff, trail truncation and saved position stay with the
+cabinet. Passing one explicit destination replaces the earlier pair of
+calls that could start a position spring and immediately stop it.
+
+Books and resume derive absolute metadata URLs from the existing Astro
+site configuration, as Thoughts already does. An alternate-origin build
+verified all three from the same setting. [Astro programmatic build](https://docs.astro.build/en/reference/programmatic-reference/#build)
+
+## 23 · Measure first-open readiness before deferring media or islands
+
+The closed Memory wall uses eight unique photos. Loopback tests found
+all three photos beyond the folder preview in the first active grid at
+desktop and phone sizes. The five carry targets can be ready while the
+wall still needs the other photos. Keep that eager contract until a
+cold-open waiting or placeholder policy is chosen. A delay applied only
+to the wall would also miss the archive's independent image URLs.
+
+Astro's load promise can resolve after an import failure, and the
+renderer-completion signal can precede React effects. Uses needs its
+preparation listener and Finds restores its session drawer before the
+flight can rely on geometry. Keep the current hydration while measuring
+its CPU cost. A deferred design would need a readiness and cancellation
+contract in addition to a client directive. [Astro client directives](https://docs.astro.build/en/reference/directives-reference/#client-directives)
+
+## 24 · Reduce Music artwork bytes without narrowing the warm cover range
+
+The home rack displays a few covers at rest. Opening grows the visible
+window, and the first large wheel jump can immediately expose records
+near the end. In a desktop experiment at 150 ms RTT and 1 Mbps, warming
+only nearby covers left records 14–20 without decoded art during the
+sampled first jump. The baseline, with all cover requests warm, had
+decoded artwork for the visible records. A CSS variant that began the
+remaining downloads on opening completed that particular scroll test
+after the downloads had already started. Applying the same bandwidth limit
+before opening exposed record 10 without decoded art at morph completion.
+Records 14–20 were blank on the first fast wheel, with 119 affected
+sampled frames in one second. The warm-all baseline had zero.
+
+The cover files instead use optimized JPEG entropy tables. They remain
+sequential JPEGs at the same URLs. Quantization, dimensions, sampling,
+metadata, and fully decoded pixels match all 21 originals in Pillow
+and Chromium. The files total 5,823,851 bytes, saving 147,567 bytes.
+Progressive scans saved more in a temporary probe and have a different
+partial-render sequence. The sequential form keeps that sequence.

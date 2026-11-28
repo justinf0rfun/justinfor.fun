@@ -217,3 +217,51 @@ after startup. Holo's reveal assets, Memory's animated wall and Music's
 cover response are tracked in the backlog with their first-interaction
 contracts. Hosted CI, native Safari and production transfer were outside
 this round's measurements.
+
+## Round 8 · Navigation contracts and Music artwork
+
+| Commit | Completed change |
+| --- | --- |
+| `3ec7d80` | Resolves the destination drawer once when following Finds related cards and breadcrumbs. |
+| `0bd7eac` | Books and resume build absolute metadata from the Astro site setting. |
+| `86e1555` | Homepage collection anchors retain native modified-click navigation and share the same plain-click gate. |
+| `82ee7fa` | Optimizes the entropy tables of the 21 existing sequential Music cover JPEGs. |
+
+- Chromium reproduced Cmd/Ctrl-click opening the Projects overlay in the
+  current document before the fix. Afterward, all six anchors opened the
+  proper standalone page in a new tab with the original URL, scroll,
+  inert and overlay state intact. Both the ordinary click and Enter paths
+  passed.
+- The same Finds probe passed before and after the change. Same-drawer
+  and cross-drawer links, a multi-topic note's primary drawer, breadcrumb
+  truncation, focus and scroll, overlay reopen and standalone saved
+  position all matched.
+- An alternate-origin Astro build verified Books index and detail,
+  resume and a Thoughts article. The default production build emitted
+  the existing public URLs.
+- The Music range experiments found that fetching only near covers leaves
+  visible art undecoded on a fast first desktop or phone scroll under
+  throttling. The native lazy variant saved about 2.95 MB on the cold
+  homepage, then also missed visible art with throttling set before
+  opening. The sequential JPEG optimization saved 147,567
+  bytes. Initial and optimized artwork has the same pixel hashes,
+  metadata, dimensions, sampling and quantization. The production build
+  copied all 21 verified files byte for byte.
+- The Memory wall experiments used loopback photo stand-ins. Three
+  overlay-exclusive photos appeared on the opening grid at desktop and
+  phone sizes. Static standalone kept the entire 187-tile wall and
+  eight archive links with JavaScript disabled.
+- Playwright WebKit 26.5 at a 390 × 844 iPhone viewport verified Uses
+  deferral and Hardware decode, Memory overlay and direct exit, Music
+  surface projection and Time handoff, and native Thoughts. Fast
+  navigation occasionally surfaced an Alfred model request error while
+  the route still completed. Twelve isolated WebKit controls verified
+  that navigation cancellation and interrupted responses reached the
+  loader's catch without an uncaught error. The backlog records the
+  unresolved full-page symptom.
+- The final production build passed 259 checks at 193 source files and
+  kept all 41 warm optimizer files. Chromium and local Workerd smoke
+  passed.
+
+The loading and engine experiments were local. Neither production
+transfer nor a physical iOS device was measured.
