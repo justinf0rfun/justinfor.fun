@@ -2,30 +2,12 @@
 
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import TumbleWall, { type TumbleWallHandle } from "./react-bits/tumble-wall";
-import { useSections } from "../data/uses";
+import { agentTools } from "../data/agent-tools";
 import { devinBots } from "../data/devin-bots";
 import DevinBot from "./DevinBot";
 import { createMobileGravity, type Gravity, type MotionState } from "../lib/mobile-gravity";
 
 const MotionPermission = lazy(() => import("./MotionPermission"));
-
-const existingTools = useSections.flatMap((section) => section.groups.flatMap((group) => group.items));
-const agentTools = [
-  { title: "Tern", src: existingTools.find((item) => item.name === "Tern")!.logo, href: "https://stencil.so/tern" },
-  { title: "Rex", src: "/uses/ai/rex.png", href: "https://www.superlogical.com/rex/docs/installation" },
-  { title: "Herdr", src: existingTools.find((item) => item.name === "Herdr")!.logo, href: "https://herdr.dev/" },
-  { title: "omp", src: "/uses/ai/omp.svg", href: "https://omp.sh/" },
-  { title: "Kero", src: "/uses/ai/kero.png", href: "https://kero.sh/" },
-  { title: "Otty", src: existingTools.find((item) => item.name === "Otty")!.logo, href: "https://otty.sh/" },
-  { title: "Orca", src: existingTools.find((item) => item.name === "Orca")!.logo, href: "https://www.onorca.dev/" },
-  { title: "Grok Bot", src: existingTools.find((item) => item.name === "Grok Bot")!.logo, href: "https://x.ai/bot" },
-  { title: "ChatGPT", src: "/uses/ai/codex.png", href: "https://chatgpt.com/" },
-  { title: "Claude", src: existingTools.find((item) => item.name === "Claude Code")!.logo, href: "https://claude.ai/" },
-  { title: "Dots · Felipe", src: "/uses/ai/dots-felipe.webp", href: "https://chatgpt.com/features/dots/" },
-  { title: "Dots · Todd", src: "/uses/ai/dots-todd.webp", href: "https://chatgpt.com/features/dots/" },
-  { title: "Dots · Alfred", src: "/uses/ai/dots-alfred.webp", href: "https://chatgpt.com/features/dots/" },
-  { title: "Dots · Iggy", src: "/uses/ai/dots-iggy.webp", href: "https://chatgpt.com/features/dots/" },
-];
 
 export default function AgentTools() {
   const [bots, setBots] = useState(() => devinBots.slice(0, 6));
