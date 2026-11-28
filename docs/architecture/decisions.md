@@ -475,3 +475,26 @@ returns focus to the original iframe, and covered release stays compact.
 The fixture checks pause and resume plus a single startup. The existing
 manual geometry and artwork probe uses the valid release payload, so
 its forged message actually reaches the source identity check.
+
+## 33 · Own focus for the active collection surface
+
+The active Folder overlay locks the home content through the existing
+inert leases. The five overlays declare named dialog roles. Focus enters
+through their existing Home control or the Finds stage, and returns to
+the source at the end of the flap. Music owns the corresponding rack
+handoff and shares the same Tab boundary and focus restoration logic.
+
+Tab and Shift+Tab wrap at the active surface boundaries. Within a surface
+native traversal continues, including from a programmatically focused
+heading or archive. A native modal keeps its own keyboard behavior.
+When another owner still holds Home inert on return, the scope restores
+the prior visible control. A surface opened during the closing flight
+retains the focus it has already acquired, even after the flap settles.
+A native dialog replacement would change
+the geometry and layering of the existing flights. [WAI modal dialog pattern](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/)
+
+History Forward can restore a collection above an existing Home sheet.
+Moments and Email check their own layer visibility before handling
+keyboard or outside interactions. Covered email descendants follow
+the layer's visibility. This prevents keyboard interaction from closing
+or entering the sheet behind the collection.

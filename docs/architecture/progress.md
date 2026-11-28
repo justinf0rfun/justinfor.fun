@@ -336,5 +336,31 @@ transfer nor a physical iOS device was measured.
   The architecture check covered 197 source files. Local Workerd and
   the complete Chromium browser verification passed.
 
-The separate keyboard focus issue and media readiness choices remain
-in the [backlog](backlog.md).
+The keyboard focus issue led to the next round. The media readiness
+choices remain in the [backlog](backlog.md).
+
+## Round 11 · Collection and covered-sheet keyboard focus
+
+`4e3e377` scopes the six collection overlays' focus during entry,
+keyboard traversal and return. The baseline showed five surfaces letting
+focus leave the overlay. The browser regression covers each surface's
+entry, forward and reverse boundaries, and focus return.
+
+- Chromium verified Memory's native photo dialog and the Finds reader
+  handle their own Escape and return focus to the relevant photo or
+  selected card. The Memory archive's programmatically focused region
+  advances naturally to the first photo.
+- Browser Forward over an active Home sheet keeps keyboard interaction
+  with the collection. Email and Moments retain their state through
+  the collection's Escape. Chat keeps its lock and its previous control
+  regains focus when Projects returns.
+- During a Projects return the Dock can reopen Email before the flap
+  settles. A trusted-click regression observes the composer acquire
+  focus during that interval and retain it after the flight. This
+  addresses an issue found in independent review.
+- A WebKit 26.5 loopback probe verified Projects' boundary wrapping,
+  Memory's native dialog and return, and the covered Email handoff in
+  phone viewport emulation.
+- The final build generated 27 pages, preserved 41 active Vite files,
+  reported zero type errors across 227 files and passed 268 checks.
+  Workerd and the complete Chromium smoke passed.
