@@ -1,0 +1,188 @@
+import assert from "node:assert/strict";
+import { fileURLToPath } from "node:url";
+import { preview } from "astro";
+import { chromium } from "playwright";
+
+const args = process.argv.slice(2);
+if (args[0] === "--") args.shift();
+assert.ok(args.length <= 1, "Usage: pnpm verify:browser [loopback-origin]");
+let origin;
+if (args[0]) {
+  const url = new URL(args[0]);
+  assert.ok(["http:", "https:"].includes(url.protocol) && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname),
+    "Browser verification requires a loopback origin");
+  origin = url.origin;
+}
+const server = origin ? undefined : await preview({
+  root: fileURLToPath(new URL("../", import.meta.url)),
+  server: { host: "127.0.0.1", port: 0, open: false },
+  logLevel: "error",
+});
+origin ??= `http://127.0.0.1:${server.port}`;
+let browser;
+
+async function pageFor(options) {
+  const context = await browser.newContext(options);
+  await context.route("**/*", route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+  const page = await context.newPage();
+  page.setDefaultTimeout(10000);
+  return page;
+}
+
+async function visit(page, path) {
+  const response = await page.goto(origin + path, { waitUntil: "domcontentloaded" });
+  assert.equal(response.ok(), true, path);
+}
+
+async function homeCovered(page, covered) {
+  await page.waitForFunction(covered =>
+    getComputedStyle(document.querySelector(".home-dock-wrap")).visibility === (covered ? "hidden" : "visible") &&
+    document.querySelector("[data-ride-coupon]").dataset.covered === String(covered), covered);
+}
+
+async function closeAndTraverse(page, parent, steps) {
+  await page.evaluate(steps => {
+    const paths = window.folderSmokePaths = [];
+    const onPop = () => {
+      paths.push(location.pathname);
+      const next = steps[paths.length - 1];
+      // Traverse while the close animation is running, before it can settle.
+      if (next) setTimeout(() => history[next](), 0);
+      else removeEventListener("popstate", onPop);
+    };
+    addEventListener("popstate", onPop);
+  }, steps);
+  await page.locator(parent).click();
+  await page.waitForFunction(count => window.folderSmokePaths.length === count, steps.length + 1);
+  return page.evaluate(() => window.folderSmokePaths);
+}
+
+const collections = [
+  { slug: "what-i-use", hook: "uses", name: "What I Use" },
+  { slug: "projects", hook: "projects", name: "Projects" },
+  { slug: "memory", hook: "memory", name: "Memory" },
+  { slug: "thoughts", hook: "writing", name: "Thoughts" },
+  { slug: "x-threads", hook: "x-bookmarks", name: "Finds" },
+];
+
+try {
+  browser = await chromium.launch();
+  const desktop = await pageFor({ viewport: { width: 1366, height: 900 }, reducedMotion: "no-preference" });
+  const desktopErrors = [];
+  desktop.on("pageerror", error => desktopErrors.push(error.message));
+  await visit(desktop, "/");
+  await desktop.locator("[data-home-chat-trigger]:enabled").click();
+  await desktop.locator('#home-chat[data-open="true"]').waitFor({ state: "visible" });
+  await desktop.keyboard.press("Escape");
+  await desktop.locator('#home-chat[data-open="false"]').waitFor({ state: "attached" });
+  assert.equal(await desktop.locator("[data-collection-overlay]").count(), 6);
+  await homeCovered(desktop, false);
+  await desktop.evaluate(() => { window.folderSmokeHome = true; });
+  assert.equal(await desktop.evaluate(() => matchMedia("(min-width: 48rem) and (pointer: fine)").matches), true);
+
+  for (const { slug, hook, name } of collections) {
+    const folder = `[data-folder="${slug}"]`;
+    const overlay = `[data-${hook}-stage="overlay"]`;
+    const parent = `${overlay} button[data-parent-navigation][data-${hook}-close]`;
+    const opened = async () => {
+      await desktop.waitForURL(url => url.pathname === `/${slug}`);
+      await desktop.locator(`${overlay}.is-open[aria-hidden="false"]:not([inert])`).waitFor({ state: "visible" });
+      await desktop.locator(`${folder}.is-stage.is-landed`).waitFor({ state: "attached" });
+      assert.equal(await desktop.evaluate(() => window.folderSmokeHome), true, `${name} is same-document`);
+      assert.equal(await desktop.evaluate(() => document.documentElement.style.overflow), "hidden", `${name} locks root overflow`);
+      await homeCovered(desktop, true);
+    };
+    const closed = async () => {
+      await desktop.waitForURL(url => url.pathname === "/");
+      await desktop.locator(`${overlay}[aria-hidden="true"][inert]:not(.is-open)`).waitFor({ state: "attached" });
+      await desktop.locator(`${folder}:not(.is-stage)`).waitFor({ state: "visible" });
+      assert.equal(await desktop.evaluate(() => window.folderSmokeHome), true, `${name} restores the same home document`);
+      assert.equal(await desktop.evaluate(() => document.documentElement.style.overflow), "", `${name} restores root overflow`);
+      await homeCovered(desktop, false);
+    };
+
+    await closed();
+    await desktop.locator(folder).click();
+    await opened();
+    assert.equal(await desktop.locator(parent).getAttribute("aria-label"), "Back to Home", name);
+    await desktop.locator(parent).click();
+    await closed();
+    await desktop.evaluate(() => history.forward());
+    await opened();
+    await desktop.evaluate(() => history.back());
+    await closed();
+    if (slug === "projects" || slug === "what-i-use") {
+      await desktop.locator(folder).click();
+      await opened();
+      assert.deepEqual(await closeAndTraverse(desktop, parent, ["forward"]), ["/", `/${slug}`]);
+      await opened();
+      if (slug === "projects") {
+        assert.deepEqual(await closeAndTraverse(desktop, parent, ["forward", "back"]), ["/", `/${slug}`, "/"]);
+      } else {
+        await desktop.evaluate(() => history.back());
+      }
+      await closed();
+      console.log(`${name}: Forward during close respects the final history destination`);
+    }
+    console.log(`${name}: overlay, Home button, same document, browser Back/Forward`);
+  }
+
+  const music = '[data-music-stage="overlay"]';
+  const musicParent = `${music} button[data-music-close]`;
+  const musicOpened = async () => {
+    await desktop.waitForURL(url => url.pathname === "/music");
+    await desktop.locator(`${music}.is-open[aria-hidden="false"]:not([inert])`).waitFor({ state: "visible" });
+    await desktop.locator(`${music} [data-record-camera][data-morph]`).waitFor({ state: "detached" });
+    assert.equal(await desktop.evaluate(() => window.folderSmokeVideo?.isConnected &&
+      window.folderSmokeVideo.closest("[data-record-rack]").dataset.recordRack === "full"), true, "Music keeps the same video");
+    assert.equal(await desktop.evaluate(() => document.querySelector(".home-content").inert &&
+      document.documentElement.style.overflow === "hidden"), true, "Music locks the home content and scroll");
+    await homeCovered(desktop, true);
+  };
+  await desktop.locator('[data-record-rack="compact"][data-record-renderer]').waitFor({ state: "attached" });
+  await desktop.evaluate(() => { window.folderSmokeVideo = document.querySelector("#music-mini-time video"); });
+  await desktop.locator('[data-music-entry] .music-crate-title').click();
+  await musicOpened();
+  assert.deepEqual(await closeAndTraverse(desktop, musicParent, ["forward"]), ["/", "/music"]);
+  await musicOpened();
+  await desktop.locator(musicParent).click();
+  await desktop.waitForURL(url => url.pathname === "/");
+  await desktop.locator(`${music}[aria-hidden="true"][inert]:not(.is-open)`).waitFor({ state: "attached" });
+  assert.equal(await desktop.evaluate(() => document.documentElement.style.overflow), "");
+  await homeCovered(desktop, false);
+  console.log("Music: Forward during the return morph preserves the video and interaction locks");
+  assert.deepEqual(desktopErrors, []);
+
+  const mobile = await pageFor({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const mobileErrors = [];
+  mobile.on("pageerror", error => mobileErrors.push(error.message));
+  await visit(mobile, "/");
+  assert.equal(await mobile.evaluate(() => matchMedia("(min-width: 48rem) and (pointer: fine)").matches), false);
+  await mobile.evaluate(() => { window.folderSmokeHome = true; });
+  await mobile.locator('[data-folder="thoughts"]').tap();
+  await mobile.waitForURL(url => /^\/thoughts\/?$/.test(url.pathname));
+  const standalone = mobile.locator('[data-writing-stage="standalone"]');
+  await standalone.waitFor({ state: "visible" });
+  assert.equal(await mobile.evaluate(() => window.folderSmokeHome), undefined);
+  await standalone.locator('a[data-parent-navigation][href="/"]').tap();
+  await mobile.waitForURL(url => url.pathname === "/");
+  await mobile.locator('[data-folder="thoughts"]').waitFor({ state: "visible" });
+
+  for (const { slug, hook, name } of collections) {
+    await visit(mobile, `/${slug}`);
+    const page = mobile.locator(`[data-${hook}-stage="standalone"]`);
+    await page.waitFor({ state: "visible" });
+    await page.locator('a[data-parent-navigation][href="/"]').tap();
+    await mobile.waitForURL(url => url.pathname === "/");
+    await mobile.locator('[data-folder="thoughts"]').waitFor({ state: "visible" });
+    console.log(`${name}: direct page and real Home link`);
+  }
+  assert.deepEqual(mobileErrors, []);
+  console.log(`Browser smoke passed: hydrated Chat, desktop overlays and mobile native navigation. Chromium ${browser.version()}.`);
+} finally {
+  try {
+    await browser?.close();
+  } finally {
+    await server?.stop();
+  }
+}
