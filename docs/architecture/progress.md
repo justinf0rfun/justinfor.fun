@@ -496,3 +496,37 @@ The build generated 27 pages, preserved all 41 active Vite files and
 reported zero type errors across 234 files. The architecture check
 examined 203 source files, all 277 checks passed, and the full Chromium
 and local Workerd gates passed against the build.
+
+## Round 16 · Enforced site, browser and Worker boundaries
+
+| Commit | Completed change |
+| --- | --- |
+| `a7c5da50` | Enforce runtime dependency direction with seven fixtures. |
+| `2ce5d2cd` | Update Memory's scroll-dependent tab stops before keyboard traversal. |
+
+Four isolated fixtures passed the original checker despite forbidden
+dependencies. They cover a site controller reaching the RSS loader, a
+Worker reaching a browser controller, an Astro browser script using the
+same query as its frontmatter, and a hydrated React component reaching
+an Astro content provider. The replacement reports the full dependency
+path in all four cases. A fifth negative case covers a direct
+`astro:content` import inside a browser script.
+
+Positive fixtures protect the shared public feed contract, the Astro
+frontmatter query, and an SSR-only React component. The printed
+application graph matched the original byte for byte across 203 source
+files and 298 local dependency edges. The new checks use the existing
+parser and graph, splitting out browser entry edges for the
+environment-specific rules.
+
+The first Chromium run exposed an existing Memory focus race. The
+browser could wrap back to Home and scroll to the chapter before the
+scene processed its scroll event. A fast subsequent Tab selected the
+old intro link, which became inert and dropped focus to the body.
+A second test reproduced stale focus deterministically by scrolling
+during capture of a real Tab. Memory now updates its scene before Tab
+traversal, so focus reaches the active chapter link.
+
+The final build generated 27 pages and preserved 41 active Vite files.
+Type checking reported zero errors across 235 files. All 284 checks,
+the full Chromium suite, and local Workerd verification passed.

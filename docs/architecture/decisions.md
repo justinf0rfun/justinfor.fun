@@ -585,3 +585,28 @@ keeps its native element, stage hooks and runtime state. Music also
 labels its standalone region. Finds uses its overlay-only focus target.
 The rendered navigation checks cover the modal role, label, coverage
 marker, initial inert state and standalone parent links across all six.
+
+## 41 · Check the dependencies of each execution environment
+
+The site and the Worker may share public contracts such as
+`engineering-blogs.mjs`. The Worker entry, its feed and calendar providers,
+and modules using `cloudflare:workers` stay on the Worker side. Worker
+dependencies also stay clear of site code and Astro's content and loader APIs.
+The checker follows transitive dependencies and reports their source path.
+
+The Astro parser identifies browser script blocks separately from frontmatter.
+The checker also follows literal script sources and imported components used
+with a `client:*` directive. A content query in frontmatter can supply rendered
+data while the same import inside a browser entry fails the check. The existing
+aggregate graph still includes both phases for cycle and catalog checks.
+
+## 42 · Synchronize Memory's scroll-dependent tab stops before traversal
+
+Wrapping from the last photograph back to Home can scroll the stage
+while its scroll notification is still queued. A following Tab could
+focus the outgoing intro link. The scroll handler then made the link
+inert and focus fell back to the page body.
+
+Memory uses its existing scene update during Tab before focus traversal.
+The scene controller owns eligibility for the intro and chapter links.
+The browser and the shared collection scope own traversal and wrapping.

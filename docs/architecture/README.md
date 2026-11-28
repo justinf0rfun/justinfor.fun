@@ -41,7 +41,11 @@ node scripts/check-architecture.mjs --graph
 The round-one snapshot (`c1dbccc`) has 188 source files and 246 local dependency edges.
 The check rejects cycles, unresolved local imports and catalog dependency
 paths that reach UI or runtime entry points, including paths through shared
-helpers. `pnpm verify` runs it with the other source and built-output checks.
+helpers. The site and Worker have separate runtime dependencies. The browser's
+entry points are Astro scripts, imported components with a `client:*`
+directive, and `src/scripts/`. These entries cannot reach modules that import
+Astro's content or loader APIs. `pnpm verify` runs the boundary fixtures and
+the source and built-output checks.
 
 ## Ownership and contracts
 
