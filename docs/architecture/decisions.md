@@ -224,3 +224,26 @@ of real browser history events. The existing local probe depended on a
 machine-specific browser installation. The checked-in command tests the
 built application with one browser dependency and third-party requests
 blocked. [Playwright browsers](https://playwright.dev/docs/browsers) and [Astro preview API](https://docs.astro.build/en/reference/programmatic-reference/#preview)
+
+## 16 · Restore document interaction state after the last owner releases it
+
+Folder, Music, Chat, Moments and the email composer share the document
+interaction-lock module. A caller gets an idempotent release function for
+root overflow or a specific inert element. The first owner captures the
+original value. The last owner restores it, including the inline overflow
+longhands and their priorities. Focus and the start and end of each lock
+remain part of the feature lifecycle.
+
+Per-feature snapshots restore the wrong state when surfaces close out of
+order. A global CSS or modal registry would need to track responsive
+variants, flight phases and native modality. Counting only the actual
+shared resources keeps those contracts at their existing owners. Native
+dialogs, CSS conditions, and component-local inert state keep their
+independent roles.
+
+Chromium reproduced two interleavings using normal history and resize.
+Projects could release scroll while mobile Chat remained modal. Chat
+resizing to desktop during Music could release both locks, then Music
+restored stale values on Home. Both paths now have checked-in browser
+regressions. Node checks cover release order, repeated release and
+preexisting inline state.

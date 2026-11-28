@@ -121,6 +121,7 @@ reproduction for the navigation ownership migration.
 | `f312985` | Folder reconciles the latest history location after a return flight. Uses checks the identity of its landing flight. |
 | `fac83d6` | Six collection overlays share one visibility marker for the Dock and ride coupon. |
 | `961ca11` | GitHub calendar cold reads share refresh work and can serve valid data through cache failure. The local Workerd check exercises the actual API and Cron. |
+| `cd0d5da` | Added portable Playwright verification of the built application and configured Chromium runs in CI. |
 
 - `pnpm verify` passed 227 checks, built 27 pages, and preserved all 41 warm
   development optimizer JavaScript files.
@@ -144,3 +145,28 @@ reproduction for the navigation ownership migration.
 
 The browser check is configured in CI. Hosted CI, live provider behavior
 and Safari remain outside these local runs.
+
+## Round 6 · Shared background interaction locks
+
+`fe6f47c` moved all five JavaScript writers of shared root scroll and
+background inert to one owner. Existing activation and release phases
+remain in Folder, Music, Chat, Moments and the email composer. Folder
+still releases scroll before its return flight. Memory restores
+background interaction at landing, and Music holds its locks through a
+reversed morph.
+
+- In mobile Chromium, Projects used to unlock scrolling while Chat was
+  still modal. The same history sequence now leaves the Chat lock active.
+- During Music, resizing Chat to desktop used to unlock the background
+  early, then returning to Home restored stale scroll and inert values.
+  The same sequence now keeps Music's locks until its return completes
+  and leaves Home unlocked afterward.
+- Both cases passed against Astro preview in the original reproducer and
+  in the checked-in Chromium suite.
+- Chromium also verified that mobile Moments and email compose lock
+  their backgrounds and restore focus and interaction on Escape. Their
+  desktop variants remain nonmodal. The email check stops at the composer.
+- Node checks covered both release orders, repeated release, existing
+  inline overflow values and priorities, and independently locked inert
+  targets. `pnpm verify` passed 229 checks, built 27 pages and preserved
+  all 41 warm dependency files.

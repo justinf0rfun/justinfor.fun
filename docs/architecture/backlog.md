@@ -4,7 +4,6 @@
 
 | Priority | Observed problem | Candidate and acceptance evidence |
 | --- | --- | --- |
-| High | Folder, Music, mobile Chat, Moments and the email composer independently write root overflow or home-content inert. A snapshot restored out of order can unlock another surface or leave stale state behind. | Compare one owner per shared resource with the current per-surface snapshots. Preserve local panel inert, native dialog modality and each feature's release timing. Test live overlap and out-of-order release, preexisting styles, responsive changes and cancellation. |
 | Medium | Build reports large client chunks. Static analysis found high-cost Three and vendor renderer chunks behind dynamic imports. The Holo iframe starts about 181 KiB gzip of artwork and runtime on Home. | Measure cold browser request timing and preserve artwork provenance. Prototype splitting compact Holo art from interaction-only reveal assets. Check the entrance, early tear, first revealed frame and reset before changing loading behavior. |
 | Medium | Hidden Uses and Finds content hydrates with the homepage. Their uniquely deferrable code contributes about 17 KiB gzip in the measured build. | Compare initial hydration with loading on opening intent. Preserve SSR art, animation targets, first-click handling and history behavior. Verify a browser request difference before adding load coordination. |
 
