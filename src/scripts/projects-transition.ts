@@ -144,6 +144,7 @@ export function createProjectsTransition(overlay: HTMLElement) {
   };
 
   const open = async (nextSource: ProjectSource) => {
+    overlay.scrollTop = 0;
     const run = ++generation;
     source = nextSource;
     stopFlights();
@@ -178,6 +179,7 @@ export function createProjectsTransition(overlay: HTMLElement) {
 
   const close = async () => {
     if (!source || state === "closed") return true;
+    overlay.scrollTop = 0;
     const run = ++generation;
     const sizes = source.items.map(sizeOf);
 

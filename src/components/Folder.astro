@@ -259,17 +259,19 @@ const back = `M0,26 A26,26 0 0 1 26,0 L154,0 A26,26 0 0 1 180,26
   const PUSH = 4; // how far neighbours yield on hover, in % of the folder's width
 
   interface Controller {
-    slug: string;
     folder: HTMLElement;
     wrap: HTMLElement;
     flap: HTMLElement;
     items: HTMLElement[];
     offset: (i: number) => number;
-    gaps: number;
     closedPct: (i: number) => object;
     closedRotate: (i: number) => number;
-    restack: () => void;
     deactivate: () => void;
+  }
+
+  interface CloneFlight {
+    open(source: { folder: HTMLElement; items: HTMLElement[] }): Promise<unknown>;
+    close(): Promise<unknown>;
   }
 
   const controllers = new Map<string, Controller>();
@@ -279,11 +281,8 @@ const back = `M0,26 A26,26 0 0 1 26,0 L154,0 A26,26 0 0 1 180,26
     c: Controller;
     base: { x: number; y: number }[];
     closing: boolean;
-    uses: boolean;
-    projects: boolean;
-    memory: boolean;
-    writing: boolean;
-    xBookmarks: boolean;
+    layout: string;
+    clone?: CloneFlight;
     releaseScroll: () => void;
     releaseMemoryHome?: () => void;
   } | null = null;
@@ -371,16 +370,13 @@ const back = `M0,26 A26,26 0 0 1 26,0 L154,0 A26,26 0 0 1 180,26
     };
 
     controllers.set(slug, {
-      slug,
       folder,
       wrap,
       flap,
       items,
       offset,
-      gaps,
       closedPct,
       closedRotate,
-      restack,
       deactivate() {
         expanded = false;
         focused = null;
@@ -438,28 +434,19 @@ const back = `M0,26 A26,26 0 0 1 26,0 L154,0 A26,26 0 0 1 180,26
   /* Overlays: carry the folder's cards to their feature-owned surfaces   */
   /* ------------------------------------------------------------------ */
 
-  const usesOverlay = document.querySelector<HTMLElement>('[data-uses-stage="overlay"]');
+  const overlays = new Map<string, { element: HTMLElement; clone?: CloneFlight }>();
+  const registerOverlay = (layout: string, createFlight?: (element: HTMLElement) => CloneFlight) => {
+    const element = document.querySelector<HTMLElement>(`[data-${layout}-stage="overlay"]`);
+    if (element) overlays.set(layout, { element, clone: createFlight?.(element) });
+    return element;
+  };
+  const usesOverlay = registerOverlay("uses");
+  registerOverlay("projects", createProjectsTransition);
+  registerOverlay("writing", createWritingTransition);
+  registerOverlay("x-bookmarks", createXBookmarksTransition);
+  const memoryOverlay = registerOverlay("memory");
   const usesContent = usesOverlay?.querySelector<HTMLElement>(".uses-content");
   const usesTargetFor = (index: number) => usesOverlay?.querySelector<HTMLElement>(`[data-use-logo-target="${index}"]`);
-  const projectsOverlay = document.querySelector<HTMLElement>(
-    '[data-projects-stage="overlay"]',
-  );
-  const projectsTransition = projectsOverlay
-    ? createProjectsTransition(projectsOverlay)
-    : null;
-  const writingOverlay = document.querySelector<HTMLElement>(
-    '[data-writing-stage="overlay"]',
-  );
-  const writingTransition = writingOverlay
-    ? createWritingTransition(writingOverlay)
-    : null;
-  const xBookmarksOverlay = document.querySelector<HTMLElement>(
-    '[data-x-bookmarks-stage="overlay"]',
-  );
-  const xBookmarksTransition = xBookmarksOverlay
-    ? createXBookmarksTransition(xBookmarksOverlay)
-    : null;
-  const memoryOverlay = document.querySelector<HTMLElement>('[data-memory-stage="overlay"]');
   const memoryHome = memoryOverlay && document.querySelector<HTMLElement>(".home-content");
   const memoryTargets = memoryOverlay
     ? [...memoryOverlay.querySelectorAll<HTMLElement>("[data-memory-visual-target]")]
@@ -491,7 +478,7 @@ const back = `M0,26 A26,26 0 0 1 26,0 L154,0 A26,26 0 0 1 180,26
   };
 
   const openUses = () => {
-    if (!stage || !stage.uses || !usesOverlay) return;
+    if (stage?.layout !== "uses" || !usesOverlay) return;
     const openingStage = stage;
     const { c, base } = openingStage;
 
@@ -535,24 +522,8 @@ const back = `M0,26 A26,26 0 0 1 26,0 L154,0 A26,26 0 0 1 180,26
     });
   };
 
-  const openProjects = () => {
-    if (!stage || !stage.projects || !projectsOverlay || !projectsTransition) return;
-    projectsOverlay.scrollTop = 0;
-    void projectsTransition.open({ folder: stage.c.folder, items: stage.c.items });
-  };
-
-  const openWriting = () => {
-    if (!stage || !stage.writing || !writingTransition) return;
-    void writingTransition.open({ folder: stage.c.folder, items: stage.c.items });
-  };
-
-  const openXBookmarks = () => {
-    if (!stage || !stage.xBookmarks || !xBookmarksTransition) return;
-    void xBookmarksTransition.open({ folder: stage.c.folder, items: stage.c.items });
-  };
-
   const openMemory = async () => {
-    if (!stage || !stage.memory || !memoryOverlay) return;
+    if (stage?.layout !== "memory" || !memoryOverlay) return;
     const openingStage = stage;
     const { c, base } = openingStage;
 
@@ -610,22 +581,17 @@ const back = `M0,26 A26,26 0 0 1 26,0 L154,0 A26,26 0 0 1 180,26
   const openStage = (slug: string, push: boolean) => {
     const c = controllers.get(slug);
     if (!c || stage) return;
-    const uses = c.folder.dataset.layout === "uses";
-    const projects = c.folder.dataset.layout === "projects";
-    const memory = c.folder.dataset.layout === "memory";
-    const writing = c.folder.dataset.layout === "writing";
-    const xBookmarks = c.folder.dataset.layout === "x-bookmarks";
+    const layout = c.folder.dataset.layout ?? "";
+    const overlay = overlays.get(layout);
+    if (!overlay) return;
     if (push) history.pushState({ folder: slug }, "", `/${slug}`);
     stage = {
       slug,
       c,
       base: [],
       closing: false,
-      uses,
-      projects,
-      memory,
-      writing,
-      xBookmarks,
+      layout,
+      clone: overlay.clone,
       releaseScroll: lockDocumentScroll(),
     };
 
@@ -651,19 +617,19 @@ const back = `M0,26 A26,26 0 0 1 26,0 L154,0 A26,26 0 0 1 180,26
     });
 
     // The flap flings right out of the way and vanishes; the cards pour out.
-    if (!xBookmarks) animate(c.flap, { rotateX: -80, opacity: 0 }, memory && !memoryMotion.matches ? instant : flingSpring);
-    if (uses) openUses();
-    else if (projects) openProjects();
-    else if (memory) void openMemory();
-    else if (writing) openWriting();
-    else if (xBookmarks) openXBookmarks();
+    if (layout !== "x-bookmarks") {
+      animate(c.flap, { rotateX: -80, opacity: 0 }, layout === "memory" && !memoryMotion.matches ? instant : flingSpring);
+    }
+    if (layout === "uses") openUses();
+    else if (layout === "memory") void openMemory();
+    else void overlay.clone?.open({ folder: c.folder, items: c.items });
   };
 
   const closeStage = async () => {
     if (!stage || stage.closing) return;
     stage.closing = true;
-    const { c } = stage;
-    const memoryReduced = stage.memory && !memoryMotion.matches;
+    const { c, layout, clone } = stage;
+    const memoryReduced = layout === "memory" && !memoryMotion.matches;
 
     stage.releaseScroll();
     // Radius starts easing back now, in step with the shrink about to start —
@@ -674,7 +640,7 @@ const back = `M0,26 A26,26 0 0 1 26,0 L154,0 A26,26 0 0 1 180,26
        centre card leading, then the flap swings up into view and shuts over
        them. Sequencing rather than overlapping is the point - the shut only
        reads if the cards are already home. */
-    if (stage.uses && usesOverlay) {
+    if (layout === "uses" && usesOverlay) {
       c.folder.classList.remove("is-landed");
       usesOverlay.inert = true;
       usesOverlay.scrollTop = 0;
@@ -707,7 +673,7 @@ const back = `M0,26 A26,26 0 0 1 26,0 L154,0 A26,26 0 0 1 180,26
 
 
 
-    if (stage.memory && memoryOverlay) {
+    if (layout === "memory" && memoryOverlay) {
       memoryOverlay.inert = true;
       memoryOverlay.querySelector<HTMLDialogElement>("[data-memory-lightbox][open]")?.close();
       const wasCarrying = memoryOverlay.classList.contains("is-carrying");
@@ -732,8 +698,7 @@ const back = `M0,26 A26,26 0 0 1 26,0 L154,0 A26,26 0 0 1 180,26
     }
 
     const w = c.wrap.offsetWidth;
-    if (stage.projects && projectsOverlay && projectsTransition) {
-      projectsOverlay.scrollTop = 0;
+    if (clone) {
       // Originals are hidden while their disposable twins fly home. Put them
       // in their final geometry first so the twins have stable destinations.
       c.items.forEach((item, i) => {
@@ -741,23 +706,7 @@ const back = `M0,26 A26,26 0 0 1 26,0 L154,0 A26,26 0 0 1 180,26
         item.style.opacity = "1";
         item.style.transform = `translateX(${x}px) translateY(0) rotate(${c.closedRotate(i)}deg) scale(1)`;
       });
-      await projectsTransition.close();
-    } else if (stage.writing && writingTransition) {
-      // The visible paper is a disposable twin. Park its source at the final
-      // folder pose first so the reverse flight has a stable destination.
-      c.items.forEach((item, i) => {
-        const x = ((c.offset(i) * 6) / 100) * w;
-        item.style.opacity = "1";
-        item.style.transform = `translateX(${x}px) translateY(0) rotate(${c.closedRotate(i)}deg) scale(1)`;
-      });
-      await writingTransition.close();
-    } else if (stage.xBookmarks && xBookmarksTransition) {
-      c.items.forEach((item, i) => {
-        const x = ((c.offset(i) * 6) / 100) * w;
-        item.style.opacity = "1";
-        item.style.transform = `translateX(${x}px) translateY(0) rotate(${c.closedRotate(i)}deg) scale(1)`;
-      });
-      await xBookmarksTransition.close();
+      await clone.close();
     } else {
       await Promise.all(
         c.items.map(
@@ -772,7 +721,7 @@ const back = `M0,26 A26,26 0 0 1 26,0 L154,0 A26,26 0 0 1 180,26
                 opacity: 1,
               },
               {
-                ...(memoryReduced ? instant : stage!.uses || stage!.memory ? homeSpring : spring(homeSpring)),
+                ...(memoryReduced ? instant : homeSpring),
                 delay: memoryReduced ? 0 : Math.abs(c.offset(i)) * 0.03,
               },
             ).finished,
@@ -780,7 +729,7 @@ const back = `M0,26 A26,26 0 0 1 26,0 L154,0 A26,26 0 0 1 180,26
       );
     }
 
-    if (stage.uses && usesOverlay) {
+    if (layout === "uses" && usesOverlay) {
       usesOverlay.classList.remove("is-open", "is-carrying");
       usesOverlay.setAttribute("aria-hidden", "true");
       usesOverlay.inert = true;
@@ -794,7 +743,7 @@ const back = `M0,26 A26,26 0 0 1 26,0 L154,0 A26,26 0 0 1 180,26
       memoryReduced ? instant : shutSpring,
     ).finished;
 
-    if (stage.memory && memoryOverlay) {
+    if (layout === "memory" && memoryOverlay) {
       memoryOverlay.classList.remove("is-carrying");
     }
 
@@ -805,7 +754,7 @@ const back = `M0,26 A26,26 0 0 1 26,0 L154,0 A26,26 0 0 1 180,26
     c.deactivate();
     c.items.forEach((item, i) => animate(item, c.closedPct(i), instant));
     c.folder.classList.remove("is-stage");
-    if (stage.memory && memoryHome) {
+    if (layout === "memory" && memoryHome) {
       stage.releaseMemoryHome?.();
       c.folder.focus({ preventScroll: true });
     }
@@ -819,25 +768,9 @@ const back = `M0,26 A26,26 0 0 1 26,0 L154,0 A26,26 0 0 1 180,26
     else closeStage();
   };
 
-  usesOverlay
-    ?.querySelector<HTMLElement>("[data-uses-close]")
-    ?.addEventListener("click", requestClose);
-
-  projectsOverlay
-    ?.querySelector<HTMLElement>("[data-projects-close]")
-    ?.addEventListener("click", requestClose);
-
-  memoryOverlay
-    ?.querySelector<HTMLElement>("[data-memory-close]")
-    ?.addEventListener("click", requestClose);
-
-  writingOverlay
-    ?.querySelector<HTMLElement>("[data-writing-close]")
-    ?.addEventListener("click", requestClose);
-
-  xBookmarksOverlay
-    ?.querySelector<HTMLElement>("[data-x-bookmarks-close]")
-    ?.addEventListener("click", requestClose);
+  for (const [layout, { element }] of overlays) {
+    element.querySelector<HTMLElement>(`[data-${layout}-close]`)?.addEventListener("click", requestClose);
+  }
 
   addEventListener("keydown", (event) => {
     if (!stage || stage.closing || event.key !== "Escape") return;
