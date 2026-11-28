@@ -1,14 +1,9 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { stripTypeScriptTypes } from "node:module";
-import { runInNewContext } from "node:vm";
 import { setImmediate } from "node:timers/promises";
 import test from "node:test";
+import { importWithMotionStub, mockBrowserGlobals } from "./article-controller-fixture.mjs";
 
-const source = stripTypeScriptTypes(readFileSync(new URL("../src/scripts/article-actions.ts", import.meta.url), "utf8"))
-  .replace(/^import .*;$/gm, "").replace(/^export /gm, "");
-const appLinksSource = stripTypeScriptTypes(readFileSync(new URL("../src/scripts/ai-app-links.ts", import.meta.url), "utf8"))
-  .replace(/^export /gm, "");
+const { mountArticleActions } = await importWithMotionStub(new URL("../src/scripts/article-actions.ts", import.meta.url));
 
 class Element {
   listeners = new Map(); attrs = new Map(); selectors = {}; dataset = {}; children = new Set();
@@ -29,7 +24,7 @@ class Element {
   hidePopover() { this.fire("beforetoggle", { newState: "closed" }); this.popoverOpen = false; }
 }
 
-function fixture({ clipboardFails = false, reduced = false, mobile = false } = {}) {
+function fixture(t, { clipboardFails = false, reduced = false, mobile = false } = {}) {
   const document = new Element(), root = new Element(), actions = new Element(), dialog = new Element();
   const trigger = new Element(), close = new Element(), ai = new Element(), aiTrigger = new Element(), options = new Element();
   const readingShare = new Element();
@@ -64,22 +59,21 @@ function fixture({ clipboardFails = false, reduced = false, mobile = false } = {
     button.dataset.articleCopy = kind;
     button.closest = () => ({ querySelector: () => status });
   }
-  const mount = runInNewContext(`${appLinksSource}\n${source}\nmountArticleActions`, {
-    document, Node: Element, queueMicrotask, matchMedia: query => query.includes("max-width") ? mobileMedia : ({ matches: query.includes("reduced") ? reduced : true }),
+  mockBrowserGlobals(t, {
+    document, Node: Element, matchMedia: query => query.includes("max-width") ? mobileMedia : ({ matches: query.includes("reduced") ? reduced : true }),
     ResizeObserver: class { observe() {} },
     navigator: { userAgent: "Test desktop", maxTouchPoints: 0, clipboard: { async writeText(value) { if (clipboardFails) throw Error("Denied"); writes.push(value); } } },
     setTimeout: fn => { timers.push(fn); return timers.length; }, clearTimeout: id => { timers[id - 1] = null; },
-    animate: (target, keyframes, settings) => {
-      animations.push({ target, keyframes, settings });
-      return { stop() {}, finished: Promise.resolve() };
-    },
+  }, (target, keyframes, settings) => {
+    animations.push({ target, keyframes, settings });
+    return { stop() {}, finished: Promise.resolve() };
   });
-  mount();
+  mountArticleActions();
   return { document, actions, dialog, trigger, readingShare, close, ai, aiTrigger, options, markdownButton, linkButton, markdownStatus, linkStatus, writes, animations, timers, mobileMedia };
 }
 
-test("Escape closes the modal, restores focus, and a second open starts cleanly", async () => {
-  const f = fixture();
+test("Escape closes the modal, restores focus, and a second open starts cleanly", async t => {
+  const f = fixture(t);
   f.trigger.fire("click");
   assert.equal(f.dialog.open, true);
   for (const [origin, shiftKey, target] of [[f.linkButton, false, f.close], [f.close, true, f.linkButton]]) {
@@ -101,8 +95,8 @@ test("Escape closes the modal, restores focus, and a second open starts cleanly"
   assert.equal(f.dialog.open, true);
 });
 
-test("outside clicks dismiss; dragging from the paper to outside does not", async () => {
-  const f = fixture();
+test("outside clicks dismiss; dragging from the paper to outside does not", async t => {
+  const f = fixture(t);
   f.trigger.fire("click");
   f.dialog.fire("pointerdown", { clientX: 200, clientY: 100 });
   f.dialog.fire("click", { clientX: 20, clientY: 20 });
@@ -114,8 +108,8 @@ test("outside clicks dismiss; dragging from the paper to outside does not", asyn
   assert.equal(f.dialog.open, false);
 });
 
-test("reading capsule shares through the existing dialog and restores the correct trigger", async () => {
-  const f = fixture({ mobile: true });
+test("reading capsule shares through the existing dialog and restores the correct trigger", async t => {
+  const f = fixture(t, { mobile: true });
   f.actions.showPopover();
   assert.equal(f.readingShare.getAttribute("aria-expanded"), "true");
   f.trigger.fire("click");
@@ -131,8 +125,8 @@ test("reading capsule shares through the existing dialog and restores the correc
   assert.equal(f.document.activeElement, f.trigger);
 });
 
-test("mobile actions reuse one popover and reset AI to the main level on reopening", () => {
-  const f = fixture({ mobile: true });
+test("mobile actions reuse one popover and reset AI to the main level on reopening", t => {
+  const f = fixture(t, { mobile: true });
   assert.equal(f.actions.getAttribute("popover"), "auto");
   f.actions.showPopover();
   f.aiTrigger.fire("click");
@@ -150,8 +144,8 @@ test("mobile actions reuse one popover and reset AI to the main level on reopeni
   assert.equal(f.readingShare.getAttribute("aria-expanded"), "false");
 });
 
-test("AI disclosure keeps hidden links inert and supports click, outside dismissal and Escape", () => {
-  const f = fixture();
+test("AI disclosure keeps hidden links inert and supports click, outside dismissal and Escape", t => {
+  const f = fixture(t);
   f.aiTrigger.fire("click");
   assert.equal(f.aiTrigger.getAttribute("aria-expanded"), "true");
   assert.equal(f.options.inert, false);
@@ -164,8 +158,8 @@ test("AI disclosure keeps hidden links inert and supports click, outside dismiss
   assert.equal(f.document.activeElement, f.aiTrigger);
 });
 
-test("copy controls use the correct full payload and never report failure as success", async () => {
-  const f = fixture();
+test("copy controls use the correct full payload and never report failure as success", async t => {
+  const f = fixture(t);
   await f.markdownButton.fire("click");
   await f.linkButton.fire("click");
   assert.deepEqual(f.writes, ["# Example\n\nThe complete **Markdown** body.", "https://justinfor.fun/thoughts/example"]);
@@ -173,14 +167,14 @@ test("copy controls use the correct full payload and never report failure as suc
   f.timers[0]();
   assert.equal(f.markdownButton.hasAttribute("data-copied"), false);
   assert.equal(f.markdownStatus.textContent, "");
-  const denied = fixture({ clipboardFails: true });
+  const denied = fixture(t, { clipboardFails: true });
   await denied.markdownButton.fire("click");
   assert.equal(denied.markdownButton.hasAttribute("data-copied"), false);
   assert.match(denied.markdownStatus.textContent, /Couldn't copy/);
 });
 
-test("reduced motion removes every dialog entrance animation", () => {
-  const f = fixture({ reduced: true });
+test("reduced motion removes every dialog entrance animation", t => {
+  const f = fixture(t, { reduced: true });
   f.trigger.fire("click");
   assert.ok(f.animations.length > 0);
   assert.ok(f.animations.every(({ settings }) => settings.duration === 0));

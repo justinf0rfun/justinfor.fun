@@ -1,13 +1,10 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { stripTypeScriptTypes } from "node:module";
-import { runInNewContext } from "node:vm";
 import { setImmediate } from "node:timers/promises";
 import test from "node:test";
 import { mix } from "motion";
+import { importWithMotionStub, mockBrowserGlobals } from "./article-controller-fixture.mjs";
 
-const source = stripTypeScriptTypes(readFileSync(new URL("../src/scripts/reading-capsule.ts", import.meta.url), "utf8"))
-  .replace(/^import .*;$/gm, "").replace(/^export /gm, "");
+const { mountReadingCapsule } = await importWithMotionStub(new URL("../src/scripts/reading-capsule.ts", import.meta.url));
 
 class Element {
   attrs = new Map(); listeners = new Map(); selectors = {}; children = new Set(); offsetHeight = 0;
@@ -21,7 +18,7 @@ class Element {
   contains(target) { return target === this || this.children.has(target); }
 }
 
-function fixture(reduced = false, titleBottom = -1, manual = false) {
+function fixture(t, reduced = false, titleBottom = -1, manual = false) {
   const document = new Element(), capsule = new Element(), toggle = new Element(), toolbar = new Element(), chapters = new Element(), share = new Element();
   const wrap = new Element(), title = new Element(), window = new Element();
   const actions = new Element();
@@ -57,26 +54,25 @@ function fixture(reduced = false, titleBottom = -1, manual = false) {
   share.selectors = { "[data-reading-share-surface]": shareSurface, "[data-reading-share-label]": shareLabel };
   capsule.children = new Set([toggle, toolbar, chapters, share]);
   toggle.focus = () => { document.activeElement = toggle; };
-  const mount = runInNewContext(`${source}\nmountReadingCapsule`, {
-    document, Element, Node: Element, queueMicrotask, window,
+  mockBrowserGlobals(t, {
+    document, Element, Node: Element, window,
     requestAnimationFrame: callback => { frames.push(callback); return frames.length; },
     matchMedia: (query) => query.includes("reduced") ? motion : mobile,
     ResizeObserver: class { observe() {} },
-    animate: (target, values, options) => {
-      let finish;
-      const finished = manual ? new Promise(resolve => { finish = resolve; }) : Promise.resolve();
-      const animation = { target, values, options, finished, finish: () => finish?.(), stopped: false, stop() { this.stopped = true; } };
-      animations.push(animation); return animation;
-    },
+  }, (target, values, options) => {
+    let finish;
+    const finished = manual ? new Promise(resolve => { finish = resolve; }) : Promise.resolve();
+    const animation = { target, values, options, finished, finish: () => finish?.(), stopped: false, stop() { this.stopped = true; } };
+    animations.push(animation); return animation;
   });
-  mount();
+  mountReadingCapsule();
   return { document, capsule, toggle, toolbar, chapters, share, mobile, animations, location, wrap, title, window, surface, brand, shareSurface, shareLabel, firstVisible, mark, avatar, actions,
     get panelAnimations() { return animations.filter(({ values }) => typeof values === "object" && "height" in values); },
     flush: () => { while (frames.length) frames.shift()(); } };
 }
 
-test("capsule expands in place, exposes chapters, and interrupts a reversal", () => {
-  const f = fixture();
+test("capsule expands in place, exposes chapters, and interrupts a reversal", t => {
+  const f = fixture(t);
   f.toggle.fire("click");
   assert.equal(f.toggle.attrs.get("aria-expanded"), "true");
   assert.equal(f.chapters.inert, false);
@@ -88,8 +84,8 @@ test("capsule expands in place, exposes chapters, and interrupts a reversal", ()
   assert.equal(f.chapters.attrs.get("aria-hidden"), "true");
 });
 
-test("outside press, Escape, sharing, and desktop resize dismiss the chapter list", () => {
-  const f = fixture();
+test("outside press, Escape, sharing, and desktop resize dismiss the chapter list", t => {
+  const f = fixture(t);
   for (const close of [
     () => f.document.fire("pointerdown", { target: new Element() }),
     () => f.document.fire("keydown", { key: "Escape" }),
@@ -104,27 +100,33 @@ test("outside press, Escape, sharing, and desktop resize dismiss the chapter lis
   assert.equal(f.document.activeElement, f.chapters);
 });
 
-test("Escape returns focus to the toggle and reduced motion has no spring duration", () => {
-  const f = fixture(true);
+test("Escape returns focus to the toggle and reduced motion has no spring duration", t => {
+  const f = fixture(t, true);
   f.toggle.fire("click"); f.document.activeElement = f.chapters;
   f.document.fire("keydown", { key: "Escape" });
   assert.equal(f.document.activeElement, f.toggle);
   assert.ok(f.animations.every(({ options }) => options.duration === 0));
 });
 
-test("chapter activation still navigates when the collapsing list becomes inert", () => {
-  const f = fixture();
+test("chapter activation still navigates when the collapsing list becomes inert", t => {
+  const f = fixture(t);
   const link = new Element(); link.hash = "#a-section"; link.closest = () => link;
   f.toggle.fire("click");
   let prevented = false;
-  f.chapters.fire("click", { target: link, preventDefault() { prevented = true; } });
+  for (const modifiers of [{ metaKey: true }, { ctrlKey: true }, { shiftKey: true }, { altKey: true }, { button: 1 }]) {
+    f.chapters.fire("click", { target: link, button: 0, ...modifiers, preventDefault() { prevented = true; } });
+    assert.equal(prevented, false);
+    assert.equal(f.location.hash, "");
+    assert.equal(f.chapters.inert, false);
+  }
+  f.chapters.fire("click", { target: link, button: 0, preventDefault() { prevented = true; } });
   assert.equal(prevented, true);
   assert.equal(f.location.hash, "#a-section");
   assert.equal(f.chapters.inert, true);
 });
 
-test("focus transfer between capsule controls never dismisses before chapter activation", () => {
-  const f = fixture();
+test("focus transfer between capsule controls never dismisses before chapter activation", t => {
+  const f = fixture(t);
   f.toggle.fire("click");
   for (const relatedTarget of [null, f.chapters, f.share]) {
     f.capsule.fire("focusout", { relatedTarget });
@@ -134,8 +136,8 @@ test("focus transfer between capsule controls never dismisses before chapter act
   assert.equal(f.chapters.inert, true);
 });
 
-test("first screen stays hidden; scrolling past the title reveals and returning closes the capsule", async () => {
-  const f = fixture(false, 160);
+test("first screen stays hidden; scrolling past the title reveals and returning closes the capsule", async t => {
+  const f = fixture(t, false, 160);
   assert.equal(f.wrap.inert, true);
   assert.equal(f.wrap.attrs.get("aria-hidden"), "true");
   f.title.bottom = -1;
@@ -150,8 +152,8 @@ test("first screen stays hidden; scrolling past the title reveals and returning 
   assert.equal(f.toggle.attrs.get("aria-expanded"), "false");
 });
 
-test("opening chapters or returning to the title closes the mobile action popover", () => {
-  const f = fixture();
+test("opening chapters or returning to the title closes the mobile action popover", t => {
+  const f = fixture(t);
   f.actions.popoverOpen = true;
   f.toggle.fire("click");
   assert.equal(f.actions.popoverOpen, false);
@@ -161,8 +163,8 @@ test("opening chapters or returning to the title closes the mobile action popove
   assert.equal(f.actions.popoverOpen, false);
 });
 
-test("entry preserves the original Dots drop, circle spread and delayed content timing", async () => {
-  const f = fixture();
+test("entry preserves the original Dots drop, circle spread and delayed content timing", async t => {
+  const f = fixture(t);
   const drop = f.animations.find(({ target, values }) => target === f.capsule && Array.isArray(values.transform));
   assert.deepEqual(Array.from(drop.values.transform), ["translateY(-180px)", "translateY(72px)", "translateY(0px)"]);
   assert.equal(drop.options.delay, 0.085);
@@ -179,8 +181,8 @@ test("entry preserves the original Dots drop, circle spread and delayed content 
   assert.equal(f.wrap.inert, false);
 });
 
-test("surface interpolation preserves the centered circle rather than producing a rectangular inset", () => {
-  const f = fixture();
+test("surface interpolation preserves the centered circle rather than producing a rectangular inset", t => {
+  const f = fixture(t);
   const { values } = f.animations.find(({ target }) => target === f.surface);
   const [from, to] = values.clipPath;
   const interpolate = mix(from, to);
@@ -189,8 +191,8 @@ test("surface interpolation preserves the centered circle rather than producing 
   assert.match(interpolate(0.5), /calc\(/);
 });
 
-test("the live entrance is circular and offscreen before visibility changes, without seeking animation time", () => {
-  const f = fixture();
+test("the live entrance is circular and offscreen before visibility changes, without seeking animation time", t => {
+  const f = fixture(t);
   assert.match(f.firstVisible[0].clip ?? "", /50% - 29px/);
   assert.equal(f.firstVisible[0].opacity, "0");
   assert.equal(f.firstVisible[0].transform, "translateY(-180px)");
@@ -201,8 +203,8 @@ test("the live entrance is circular and offscreen before visibility changes, wit
   assert.equal(f.capsule.attrs.has("data-entry-ready"), false);
 });
 
-test("the original ring remains throughout entry and only then hands off to the personal avatar", async () => {
-  const f = fixture(false, -1, true);
+test("the original ring remains throughout entry and only then hands off to the personal avatar", async t => {
+  const f = fixture(t, false, -1, true);
   assert.equal(f.avatar.style.opacity, "0");
   assert.equal(f.animations.some(({ target }) => target === f.avatar), false);
   f.animations.forEach(animation => animation.finish());
@@ -212,8 +214,8 @@ test("the original ring remains throughout entry and only then hands off to the 
   assert.equal(f.animations.find(({ target, values }) => target === f.mark && "opacity" in values).values.opacity, 0);
 });
 
-test("CTA stretch follows the original progress wave and settles without a residual tail", () => {
-  const f = fixture();
+test("CTA stretch follows the original progress wave and settles without a residual tail", t => {
+  const f = fixture(t);
   const progress = f.animations.find(({ target }) => target === 0);
   assert.equal(progress.options.delay, 0.558);
   assert.equal(progress.options.duration, 0.509);
@@ -225,8 +227,8 @@ test("CTA stretch follows the original progress wave and settles without a resid
   assert.equal(f.shareLabel.style.transform, "translateX(0px)");
 });
 
-test("reversing the scroll during entry cancels stale completion and releases only the latest entry", async () => {
-  const f = fixture(false, 160, true);
+test("reversing the scroll during entry cancels stale completion and releases only the latest entry", async t => {
+  const f = fixture(t, false, 160, true);
   f.title.bottom = -1; f.window.fire("scroll"); f.flush();
   const old = [...f.animations];
   f.title.bottom = 1; f.window.fire("scroll"); f.flush();

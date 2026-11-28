@@ -1,4 +1,5 @@
 import { animate } from "motion";
+import { isPlainLinkClick } from "../lib/link-click.ts";
 
 export function mountReadingCapsule() {
   const wrap = document.querySelector<HTMLElement>("[data-reading-wrap]");
@@ -135,7 +136,7 @@ export function mountReadingCapsule() {
   });
   chapters.addEventListener("click", (event) => {
     const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>("[data-reading-entry]") : null;
-    if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (!link || !isPlainLinkClick(event)) return;
     event.preventDefault();
     setOpen(false);
     // Making the list inert cancels the link's default activation; navigate explicitly.

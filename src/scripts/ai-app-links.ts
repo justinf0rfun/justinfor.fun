@@ -1,3 +1,5 @@
+import { isPlainLinkClick } from "../lib/link-click.ts";
+
 export function mountAiAppLinks(root: HTMLElement) {
   let cancelPending = () => {};
   const mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
@@ -5,7 +7,7 @@ export function mountAiAppLinks(root: HTMLElement) {
 
   root.querySelectorAll<HTMLAnchorElement>("[data-ai-app]").forEach((link) => {
     link.addEventListener("click", (event) => {
-      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      if (!isPlainLinkClick(event)) return;
       if (mobile && link.hasAttribute("data-ai-desktop-only")) return;
       event.preventDefault();
       cancelPending();

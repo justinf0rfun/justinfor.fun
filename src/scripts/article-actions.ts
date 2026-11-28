@@ -1,5 +1,5 @@
 import { animate, type AnimationPlaybackControlsWithThen } from "motion";
-import { mountAiAppLinks } from "./ai-app-links";
+import { mountAiAppLinks } from "./ai-app-links.ts";
 
 export function mountArticleActions() {
   const actions = document.querySelector<HTMLElement>("[data-article-actions]");
