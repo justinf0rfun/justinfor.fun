@@ -3,8 +3,10 @@
 This map tracks the application as it exists. [Decisions](decisions.md) record
 the interfaces adopted during governance. The [backlog](backlog.md) records
 ownership conflicts and gaps. [Progress](progress.md) records executed checks.
+The [acceptance audit](acceptance.md) indexes the removed duplicate paths,
+intentional differences, and evidence against the original goals.
 
-## Entry points and dependency direction
+## Content, request and state flow
 
 ```mermaid
 flowchart LR
@@ -29,17 +31,19 @@ flowchart LR
   Publish --> R2["R2 image objects"]
 ```
 
-The generated graph includes relative and `/src/` imports, re-exports,
-literal dynamic and type imports, Astro scripts and local CSS imports.
-JSON and other source assets are leaves. Runtime DOM selectors, custom events,
-storage keys and HTTP contracts are described below.
+The generated import graph points from importer to dependency. It covers
+`src/` and includes relative and `/src/` imports, re-exports, literal dynamic
+and type imports, Astro scripts and local CSS imports. JSON and other source
+assets are leaves. The scripts, configuration, and classic Holo runtime
+have separate verification. Runtime DOM selectors, custom events, storage keys
+and HTTP contracts are described below.
 
 ```sh
 node scripts/check-architecture.mjs --graph
 ```
 
-The round-one snapshot (`c1dbccc`) has 188 source files and 246 local dependency edges.
-The check rejects cycles, unresolved local imports and catalog dependency
+The final audit measured 203 source files and 298 local dependency edges. The
+check rejects cycles, unresolved local imports and catalog dependency
 paths that reach UI or runtime entry points, including paths through shared
 helpers. The site and Worker have separate runtime dependencies. The browser's
 entry points are Astro scripts, imported components with a `client:*`
@@ -73,7 +77,7 @@ the source and built-output checks.
 | Collection coverage | `collection-overlay-attributes.ts`, six feature showcase roots, Dock and ride coupon | The shared render helper supplies the initial dialog attributes. Each showcase owns its stage and controller hooks. The Dock and ride coupon use `data-collection-overlay` and `aria-hidden` to track active coverage. |
 | Chat, Moments and email | Feature components and pure behavior modules where they exist | Feature events coordinate the Dock and other surfaces. Each feature owns its interaction phase, focus and release timing. |
 | Shared document interaction locks | `src/lib/document-locks.ts` | Folder, Music, mobile Chat, Moments and the email composer hold root scroll or background inert locks. The first owner captures the baseline and the last owner restores it. Native dialogs keep their browser modality and CSS scroll rules. |
-| Modal keyboard focus | `src/lib/focus-scope.ts` and each surface's lifecycle owner | Collection overlays, mobile Chat and Email, and the compact Inspired list share single-surface Tab containment. Folder and Music also share origin focus restoration. Moments includes its external Dock trigger. Native dialogs keep their own Tab and Escape behavior. |
+| Modal keyboard focus | `src/lib/focus-scope.ts` and each surface's lifecycle owner | Collection overlays, mobile Chat and Email, and the compact Inspired list share single-surface Tab containment. Folder and Music also share origin focus restoration. Moments includes its external Dock trigger. The browser owns native modality, with local Tab wrapping for Article Share and an iframe Escape handoff for Holo. |
 | Finds browsing position | `FindsCabinet.tsx`, `finds-transition.ts` | `finds-position` in session storage. Drawer and selected card stay local to the cabinet. The transition requests one early reset for the reader and tab when the overlay closes. |
 | Shelf media loading | `UsesGrid.astro`, `UsesShelf.tsx` | The closed Uses overlay hides its lazy images by layout, prepares four eager flight targets, and reuses its initial shelf on the first opening. Later opens synchronously reset before the flight measures. The standalone shelf uses the regular image policy. |
 | Audio playback and feedback | `music-preview.ts`, return, wake and step sound modules | Visibility, media events and gesture unlocks have feature-specific timing. Reuse each sound module's public behavior. |
@@ -84,9 +88,11 @@ the source and built-output checks.
 | Approach | Responsibility | Verification and rationale |
 | --- | --- | --- |
 | Astro static pages and React islands | Page markup, explicit navigation, and interactive component state | Build checks cover generated routes and markup. The browser gate runs hydrated interactions from the built output. |
+| Tailwind, scoped CSS and Astro Icon | Shared design tokens, utility layout, feature styles, and icon rendering | `DESIGN.md` records visual intent. The layout and reusable controls own shared presentation, and the built CSS check enforces collection boundaries. |
 | Motion and native animations | Interruptible springs for folders, records, cards and sheets. Native dialogs, CSS transitions and View Transitions own their browser lifecycles. | Controller and browser checks cover handoff, focus and history. Lifecycle differences are recorded in the [decisions](decisions.md). |
 | GSAP | Signature path drawing and the Say hi scroll guide | These two sequences own their DrawSVG and scrolling timing. Their adapters remain local. |
 | Matter.js | Tool wall physics, containment and gestures | The wall controller exposes the interaction and lifetime interface to React. Tests run the real engine and controller. |
+| Torph and Skullet | Intro text morphing, X profile skeleton, and belief sticker rendering | The wrappers live in `IntroCopy.tsx`, `XProfileLink.tsx`, and `BeliefSticker.tsx`. |
 | Three and adapted renderer code | Visible Dock and Moments characters, Devin bots and the interactive sticker | Each renderer manages its assets and context. Provenance lives with [Dots](../../src/lib/dots/SOURCES.md) and [Devin Bots](../../src/lib/devin-bots/SOURCES.md). |
 | Holo iframe | Native tear, reveal, audio, reset and host pause handshake | The embedded host owns startup and readiness for the active frame document. A direct visit starts in its own full arena. Browser checks cover the host protocol, embedded reveal and reload, and standalone reveal. The [source record](../../public/holo/SOURCE.md) documents provenance. |
 | Cloudflare assets, Worker, KV and R2 | Static serving, feed APIs, request caches and the Memory publication boundary | Local Workerd checks test both cache strategies and Cron. Publishing fixtures verify preflight and manifest replacement. |

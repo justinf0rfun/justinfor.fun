@@ -1,6 +1,6 @@
 # Architecture backlog
 
-## Ready for focused migrations
+## Measured candidates and prerequisites
 
 | Priority | Observed problem | Candidate and acceptance evidence |
 | --- | --- | --- |

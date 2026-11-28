@@ -610,3 +610,17 @@ inert and focus fell back to the page body.
 Memory uses its existing scene update during Tab before focus traversal.
 The scene controller owns eligibility for the intro and chapter links.
 The browser and the shared collection scope own traversal and wrapping.
+
+## 43 · Bind the GitHub calendar snapshot to its configured account
+
+The contribution loader validates the account along with the timestamp and
+calendar. The snapshot writer stores `GITHUB_USERNAME` verbatim, so the reader
+requires that same string, including case. A mismatch enters the coalesced
+cold-read path, which fetches and stores the configured account's data.
+
+## 44 · Keep Music's standalone parent link aligned with its destination
+
+In rack browse the parent anchor points to Home. With an album open it points
+to the Music rack. The label changes with that destination. Plain activation
+performs the same-tab record return. The shared plain-link rule lets a modified
+activation open the rack in the browser while preserving the original album.

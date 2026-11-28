@@ -446,6 +446,8 @@ entry, forward and reverse boundaries, and focus return.
 
 ## Round 14 · Holo frame replacement
 
+`d1121362` recovers the floating pack after the iframe reloads.
+
 The previous build left a reloaded compact frame without a startup
 command. An expanded reload also left the host modal and the page's
 scroll lock in place. The same two browser cases now recover a fresh
@@ -530,3 +532,31 @@ traversal, so focus reaches the active chapter link.
 The final build generated 27 pages and preserved 41 active Vite files.
 Type checking reported zero errors across 235 files. All 284 checks,
 the full Chromium suite, and local Workerd verification passed.
+
+## Round 17 · Contract audit and final compatibility checks
+
+| Commit | Completed change |
+| --- | --- |
+| `5b1d2e68` | Match the GitHub calendar cache to its configured account. |
+| `fb0a42f3` | Keep standalone Music's album parent link aligned with native modified clicks. |
+
+The old calendar loader returned fresh snapshots for mismatched logins.
+The current tests cover a distinct account and changed casing. Concurrent
+reads of each case share one provider request and write.
+
+In the old Chromium build, a Cmd/Ctrl-click on the album parent removed the
+record from the original tab. The real browser regression now opens Music
+browse in a new tab, preserves the original album, and verifies that plain
+activation still puts the album back.
+
+Three independent passes audited the UI and state, Worker and data, and the
+requested records. A baseline rebuild from `54aafea` and the final build have
+identical stable public paths and rendered titles, links, redirects and share
+metadata. The four published article export templates and pixels of all 21
+re-encoded Music covers match. The [acceptance audit](acceptance.md) records
+the duplicate ownership inventory, retained variations and exact evidence
+limits.
+
+The final build generated 27 pages, preserved all 41 active Vite files,
+and reported zero type errors across 235 files. All 286 checks passed,
+along with the full Chromium suite and local Workerd.
