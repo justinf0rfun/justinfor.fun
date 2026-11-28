@@ -42,12 +42,16 @@ async function readRecentXml(response) {
         xml += decoder.decode();
         return recentEntries(xml) ?? xml;
       }
-      bytes += value.byteLength;
-      if (bytes > MAX_XML) throw new Error("RSS is too large");
-      xml += decoder.decode(value, { stream: true });
-      if (bytes >= nextCheck) {
+      const available = MAX_XML - bytes;
+      const exceedsLimit = value.byteLength > available;
+      const chunk = exceedsLimit ? value.subarray(0, available) : value;
+      bytes += chunk.byteLength;
+      xml += decoder.decode(chunk, { stream: true });
+      if (bytes >= nextCheck || bytes === MAX_XML) {
+        // One chunk can carry both the complete recent window and an oversized archive.
         const window = recentEntries(xml);
         if (window) return window;
+        if (exceedsLimit) throw new Error("RSS is too large");
         nextCheck = bytes + 16_384;
       }
     }

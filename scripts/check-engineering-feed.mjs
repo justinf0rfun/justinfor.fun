@@ -64,6 +64,35 @@ test("long feeds can finish before the archive body is downloaded", { timeout: 1
   assert.deepEqual(data.map(({ title }) => title), ["Post 0", "Post 1", "Post 2", "Post 3", "Post 4"]);
 });
 
+test("the RSS window must finish within the byte limit regardless of chunking", { timeout: 1000 }, async () => {
+  const limit = 2 * 1024 * 1024;
+  const encoder = new TextEncoder();
+  const header = '<rss version="2.0"><channel><title>Example</title>';
+  const items = Array.from({ length: 8 }, (_, i) => `<item><title>Post ${i}</title><link>https://example.org/${i}</link>
+    <pubDate>${new Date(now - (i + 1) * hour).toUTCString()}</pubDate></item>`).join("");
+  const comment = length => `<!--${"x".repeat(length)}-->`;
+  const prefix = header + items + comment(16_384);
+  const payload = encoder.encode(prefix + comment(limit) + "</channel></rss>");
+  const read = async chunks => {
+    const stream = new ReadableStream({
+      start(controller) { chunks.forEach(chunk => controller.enqueue(chunk)); },
+    });
+    const articles = await readEngineeringSource(source, async () => new Response(stream), now);
+    return articles.map(({ title }) => title);
+  };
+  const expected = ["Post 0", "Post 1", "Post 2", "Post 3", "Post 4"];
+  const split = encoder.encode(prefix).length;
+  assert.deepEqual(await read([payload.subarray(0, split), payload.subarray(split)]), expected);
+  assert.deepEqual(await read([payload]), expected);
+
+  const padding = limit - encoder.encode(header + comment(0) + items).length;
+  const within = encoder.encode(header + comment(padding) + items);
+  const nearLimit = within.length - 12;
+  assert.deepEqual(await read([within.subarray(0, nearLimit), within.subarray(nearLimit)]), expected);
+  const beyond = encoder.encode(header + comment(padding + 1) + items);
+  await assert.rejects(read([beyond]), /RSS is too large/);
+});
+
 test("duplicate links use the newest article and expired or removed sources are omitted", async (t) => {
   t.mock.timers.enable({ apis: ["Date"], now });
   const article = { source: source.name, title: "New", link: "https://blog.cloudflare.com/newest", date: "2026-11-25T08:00:00.000Z" };
