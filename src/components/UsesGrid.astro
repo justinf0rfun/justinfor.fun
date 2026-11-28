@@ -27,6 +27,8 @@ const isOverlay = mode === "overlay";
     transition: opacity 240ms var(--ease-out); overscroll-behavior: contain; scrollbar-width: thin;
   }
   .uses-stage.is-open { opacity: 1; pointer-events: auto; }
+  /* Opacity alone leaves these photos eligible for native lazy loading. */
+  .uses-stage[aria-hidden="true"] .uses-content :global(.uses-photo[loading="lazy"]) { display: none; }
   :global(html[data-home-theme="dark"]) .uses-stage {
     --uses-paper: #171719; --uses-ink: #f3f3f5; --uses-muted: #a1a1aa; --uses-accent: #8ab4ff;
     --uses-shade-soft: oklch(0 0 0 / .5); --uses-shade-hard: oklch(0 0 0 / .8);

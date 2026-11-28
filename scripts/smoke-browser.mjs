@@ -47,6 +47,17 @@ async function documentLocks(page) {
   }));
 }
 
+const macBookImage = "/uses/hardware/macbook-pro-m1-max.png";
+async function decodeHardware(stage) {
+  await stage.locator('[data-uses-ready="true"]').waitFor({ state: "attached" });
+  await stage.getByRole("button", { name: /^Hardware/ }).click();
+  await stage.locator('.uses-shelf[aria-label="Hardware collection"]').waitFor({ state: "visible" });
+  const image = stage.locator(`.uses-photo[src="${macBookImage}"]`);
+  await image.scrollIntoViewIfNeeded();
+  await image.evaluate(image => image.decode());
+  assert.equal(await image.evaluate(image => image.naturalWidth > 0 && image.naturalHeight > 0), true, "Hardware image decodes");
+}
+
 async function closeAndTraverse(page, parent, steps) {
   await page.evaluate(steps => {
     const paths = window.folderSmokePaths = [];
@@ -76,7 +87,9 @@ try {
   browser = await chromium.launch();
   const desktop = await pageFor({ viewport: { width: 1366, height: 900 }, reducedMotion: "no-preference" });
   const desktopErrors = [];
+  const desktopRequests = new Set();
   desktop.on("pageerror", error => desktopErrors.push(error.message));
+  desktop.on("request", request => desktopRequests.add(new URL(request.url()).pathname));
   await visit(desktop, "/");
   await desktop.locator("[data-home-chat-trigger]:enabled").click();
   await desktop.locator('#home-chat[data-open="true"]').waitFor({ state: "visible" });
@@ -86,6 +99,20 @@ try {
   await homeCovered(desktop, false);
   await desktop.evaluate(() => { window.folderSmokeHome = true; });
   assert.equal(await desktop.evaluate(() => matchMedia("(min-width: 48rem) and (pointer: fine)").matches), true);
+
+  const closedUses = desktop.locator('[data-uses-stage="overlay"][aria-hidden="true"][inert]');
+  await closedUses.locator('[data-uses-ready="true"]').waitFor({ state: "attached" });
+  await desktop.waitForLoadState("load");
+  const eagerPreviews = closedUses.locator('[data-use-preview-logo][loading="eager"]');
+  assert.equal(await eagerPreviews.count(), await desktop.locator('[data-folder="what-i-use"] [data-folder-item]').count());
+  await eagerPreviews.evaluateAll(images => Promise.all(images.map(image => image.decode())));
+  await desktop.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  const previewBoxes = await closedUses.locator("[data-use-logo-target]").evaluateAll(targets => targets.map(target => {
+    const { width, height } = target.getBoundingClientRect();
+    return { width, height };
+  }));
+  assert.ok(previewBoxes.length > 0 && previewBoxes.every(({ width, height }) => width > 0 && height > 0), "Closed Uses retains eager flight target geometry");
+  assert.equal(desktopRequests.has(macBookImage), false, "Closed Uses must not download the lazy MacBook image");
 
   for (const { slug, hook, name } of collections) {
     const folder = `[data-folder="${slug}"]`;
@@ -111,11 +138,20 @@ try {
     await closed();
     await desktop.locator(folder).click();
     await opened();
+    if (slug === "what-i-use") {
+      await decodeHardware(desktop.locator(overlay));
+      assert.equal(desktopRequests.has(macBookImage), true, "Opening Hardware requests its MacBook image");
+    }
     assert.equal(await desktop.locator(parent).getAttribute("aria-label"), "Back to Home", name);
     await desktop.locator(parent).click();
     await closed();
     await desktop.evaluate(() => history.forward());
     await opened();
+    if (slug === "what-i-use") {
+      await desktop.locator(`${overlay} .uses-shelf[aria-label="All tools collection"]`).waitFor({ state: "visible" });
+      assert.equal(await desktop.locator(overlay).getByRole("button", { name: /^All/ }).getAttribute("aria-pressed"), "true");
+      console.log("What I Use: lazy hardware waits for opening, eager flight targets remain, and reopening resets All");
+    }
     await desktop.evaluate(() => history.back());
     await closed();
     if (slug === "projects" || slug === "what-i-use") {
@@ -179,6 +215,7 @@ try {
     await visit(mobile, `/${slug}`);
     const page = mobile.locator(`[data-${hook}-stage="standalone"]`);
     await page.waitFor({ state: "visible" });
+    if (slug === "what-i-use") await decodeHardware(page);
     await page.locator('a[data-parent-navigation][href="/"]').tap();
     await mobile.waitForURL(url => url.pathname === "/");
     await mobile.locator('[data-folder="thoughts"]').waitFor({ state: "visible" });
