@@ -8,7 +8,8 @@ const { mode } = Astro.props;
 const isOverlay = mode === "overlay";
 ---
 
-<div class:list={["uses-stage", !isOverlay && "is-open"]} data-uses-stage={mode} aria-hidden={isOverlay ? "true" : undefined} inert={isOverlay ? true : undefined}>
+<div class:list={["uses-stage", !isOverlay && "is-open"]} data-uses-stage={mode} data-collection-overlay={isOverlay || undefined}
+  aria-hidden={isOverlay ? "true" : undefined} inert={isOverlay ? true : undefined}>
   <header class="uses-bar">
     <ParentLink label="Home" href={isOverlay ? undefined : "/"} {...(isOverlay ? {"data-uses-close": ""} : {})} />
     <div><h1>What I Use</h1><p>Tools I use every day</p></div>

@@ -23,6 +23,7 @@ const sheet = Array.from({ length: sheetColumns * 11 }, (_, index) => {
 <section
   class:list={["memory-page", isOverlay && "is-overlay", !isOverlay && "is-open"]}
   data-memory-stage={mode}
+  data-collection-overlay={isOverlay || undefined}
   aria-hidden={isOverlay ? "true" : undefined}
   inert={isOverlay ? true : undefined}
 >

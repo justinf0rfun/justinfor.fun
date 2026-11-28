@@ -241,7 +241,7 @@ const email = "hello@jiaq.ing";
   html[data-home-theme="dark"] .home-surface > main .folder .flap { background-image: linear-gradient(rgb(30 30 30 / .65),rgb(20 20 20 / .7)); --tw-inset-ring-color: rgb(255 255 255 / .12); }
   html[data-home-theme="dark"] .home-surface > main .folder .flap .text-neutral-800 { color: var(--home-ink); }
   html[data-home-theme="dark"] .home-surface > main .folder .flap .text-neutral-500 { color: var(--home-muted); }
-  .home-surface:has(.uses-stage.is-open, .projects-page.is-open, .music-page.is-open, .memory-page.is-open, .writing-page.is-open, .x-bookmarks-page.is-open) :is(.home-dock-wrap, .home-chat, .home-moments-scene, .home-moments-traveler, .home-email-layer) { visibility: hidden; pointer-events: none; }
+  .home-surface:has([data-collection-overlay][aria-hidden="false"]) :is(.home-dock-wrap, .home-chat, .home-moments-scene, .home-moments-traveler, .home-email-layer) { visibility: hidden; pointer-events: none; }
 </style>
 
 <script>

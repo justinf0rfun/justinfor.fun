@@ -42,6 +42,7 @@ test("homepage overlay returns are buttons wired to the existing animation contr
   for (const hook of ["uses", "projects", "music", "memory", "writing", "x-bookmarks"]) {
     const opening = html.match(new RegExp(`<[^>]+data-${hook}-stage="overlay"[^>]*>`))?.[0];
     assert.ok(opening, hook);
+    assert.match(opening, /\bdata-collection-overlay(?=[\s=>])/, `${hook} must participate in shared overlay coverage`);
     assert.match(opening, /\binert\b/, `${hook} must not expose a hidden return control`);
     const start = html.indexOf(opening);
     const header = html.slice(start).match(/<header\b[^>]*>[\s\S]*?<\/header>/)?.[0];
@@ -67,7 +68,9 @@ test("every collection URL renders its explicit standalone showcase and Home con
     ["x-threads", "x-bookmarks"],
   ]) {
     const html = read(`${slug}/index.html`);
-    assert.match(html, new RegExp(`data-${hook}-stage="standalone"`), slug);
+    const opening = html.match(new RegExp(`<[^>]+data-${hook}-stage="standalone"[^>]*>`))?.[0];
+    assert.ok(opening, slug);
+    assert.doesNotMatch(opening, /\bdata-collection-overlay(?=[\s=>])/, `${slug} must remain standalone`);
     const controls = parents(html);
     assert.equal(controls.length, 1, slug);
     assert.match(controls[0], /href="\/"/, slug);

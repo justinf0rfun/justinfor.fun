@@ -13,6 +13,7 @@ const isOverlay = mode === "overlay";
 <div
   class:list={["projects-stage", isOverlay && "is-overlay", !isOverlay && "is-open"]}
   data-projects-stage={mode}
+  data-collection-overlay={isOverlay || undefined}
   data-project-state={isOverlay ? "closed" : "open"}
   aria-hidden={isOverlay ? "true" : undefined}
   inert={isOverlay ? true : undefined}

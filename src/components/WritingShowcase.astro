@@ -27,6 +27,7 @@ const formatDate = (date: Date) =>
 <main
   class:list={["writing-stage", isOverlay && "is-overlay", !isOverlay && "is-open"]}
   data-writing-stage={mode}
+  data-collection-overlay={isOverlay || undefined}
   data-writing-state={isOverlay ? "closed" : "open"}
   aria-hidden={isOverlay ? "true" : undefined}
   inert={isOverlay ? true : undefined}

@@ -1,4 +1,5 @@
 type HoloWindow = Window & { holoPack?: { full: () => void; compact: () => void } };
+const collectionOverlay = "[data-collection-overlay]";
 
 export function mountRideCoupon() {
   const root = document.querySelector<HTMLDialogElement>("[data-ride-coupon]");
@@ -10,7 +11,9 @@ export function mountRideCoupon() {
   let started = false;
   let entranceDelayElapsed = false;
   const send = (command: string, details = {}) => frame.contentWindow?.postMessage({ type: "ride-pack-command", command, ...details }, location.origin);
-  const covered = () => !!document.querySelector('.home-content[inert], #home-chat[data-open="true"], .home-dock[data-moments-open="true"], .home-dock[data-email-open="true"], [data-uses-stage="overlay"][aria-hidden="false"], [data-projects-stage="overlay"][aria-hidden="false"], [data-music-stage="overlay"][aria-hidden="false"], [data-memory-stage="overlay"][aria-hidden="false"], [data-writing-stage="overlay"][aria-hidden="false"], [data-x-bookmarks-stage="overlay"][aria-hidden="false"]');
+  const covered = () => !!document.querySelector(
+    `.home-content[inert], #home-chat[data-open="true"], .home-dock[data-moments-open="true"], .home-dock[data-email-open="true"], ${collectionOverlay}[aria-hidden="false"]`,
+  );
 
   function present(next: boolean, keyboard = false) {
     if (expanded === next || (next && covered())) return;
@@ -52,7 +55,7 @@ export function mountRideCoupon() {
   if (footer) new IntersectionObserver(([entry]) => { root!.dataset.footer = String(entry.isIntersecting); }).observe(footer);
   const observer = new MutationObserver(sync);
   observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-inspired-open"] });
-  for (const element of document.querySelectorAll('.home-content, #home-chat, .home-dock, [data-uses-stage], [data-projects-stage], [data-music-stage], [data-memory-stage], [data-writing-stage], [data-x-bookmarks-stage]')) {
+  for (const element of document.querySelectorAll(`.home-content, #home-chat, .home-dock, ${collectionOverlay}`)) {
     observer.observe(element, { attributes: true, attributeFilter: ["inert", "data-open", "data-moments-open", "data-email-open", "aria-hidden"] });
   }
   window.setTimeout(() => { entranceDelayElapsed = true; sync(); }, 1000);

@@ -7,7 +7,8 @@ const { mode } = Astro.props;
 const isOverlay = mode === "overlay";
 ---
 <main class:list={["x-bookmarks-stage", isOverlay && "is-overlay", !isOverlay && "is-open"]}
-  data-x-bookmarks-stage={mode} data-x-bookmarks-state={isOverlay ? "closed" : "open"}
+  data-x-bookmarks-stage={mode} data-collection-overlay={isOverlay || undefined}
+  data-x-bookmarks-state={isOverlay ? "closed" : "open"}
   aria-hidden={isOverlay ? "true" : undefined} inert={isOverlay ? true : undefined} tabindex={isOverlay ? -1 : undefined}>
   <div class="x-bookmarks-index">
     <header class="x-bookmarks-header">
