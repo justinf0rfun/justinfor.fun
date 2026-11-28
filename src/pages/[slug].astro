@@ -1,6 +1,5 @@
 ---
 import Layout from "../layouts/Layout.astro";
-import Carousel from "../components/Carousel.astro";
 import MusicShowcase from "../components/MusicShowcase.astro";
 import MemoryShowcase from "../components/MemoryShowcase.astro";
 import ProjectsShowcase from "../components/ProjectsShowcase.astro";
@@ -21,6 +20,9 @@ const isProjects = collection.layout === "projects";
 const isMusic = collection.layout === "music";
 const isMemory = collection.layout === "memory";
 const isXBookmarks = collection.layout === "x-bookmarks";
+if (!isUses && !isProjects && !isMusic && !isMemory && !isXBookmarks) {
+  throw new Error(`Unsupported collection layout: ${collection.layout}`);
+}
 ---
 
 <Layout title={`${collection.title} - Justin`} full surface={isProjects ? "projects" : undefined} theme={isUses || isMusic ? "live" : undefined}>
@@ -33,10 +35,8 @@ const isXBookmarks = collection.layout === "x-bookmarks";
       <MusicShowcase />
     ) : isMemory ? (
       <MemoryShowcase />
-    ) : isXBookmarks ? (
-      <XBookmarksShowcase mode="standalone" />
     ) : (
-      <Carousel collection={collection} />
+      <XBookmarksShowcase mode="standalone" />
     )
   }
 </Layout>

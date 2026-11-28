@@ -57,14 +57,20 @@ test("homepage overlay returns are buttons wired to the existing animation contr
   }
 });
 
-test("generic folder stages clone a self-contained shared return control", () => {
-  const html = read("index.html");
-  const templates = [...html.matchAll(/<template\b[^>]*data-folder-parent-control[^>]*>([\s\S]*?)<\/template>/g)];
-  assert.ok(templates.length > 0);
-  for (const [, template] of templates) {
-    assert.match(template, /<button\b[^>]*data-folder-parent-close[^>]*data-parent-navigation/);
-    assert.match(template, /<svg\b/);
-    assert.match(template, /<path\b/);
-    assert.doesNotMatch(template, /<use\b/, "a cloned arrow must not rely on an inert symbol definition");
+test("every collection URL renders its explicit standalone showcase and Home control", () => {
+  for (const [slug, hook] of [
+    ["what-i-use", "uses"],
+    ["projects", "projects"],
+    ["music", "music"],
+    ["memory", "memory"],
+    ["thoughts", "writing"],
+    ["x-threads", "x-bookmarks"],
+  ]) {
+    const html = read(`${slug}/index.html`);
+    assert.match(html, new RegExp(`data-${hook}-stage="standalone"`), slug);
+    const controls = parents(html);
+    assert.equal(controls.length, 1, slug);
+    assert.match(controls[0], /href="\/"/, slug);
+    assert.match(controls[0], /aria-label="Back to Home"/, slug);
   }
 });

@@ -9,7 +9,7 @@ test("the Projects folder, overlay, and direct page share the same ordered cover
   const home = read("index.html");
   const folder = home.match(/<a\b[^>]*data-folder="projects"[^>]*>[\s\S]*?<\/a>/)?.[0];
   assert.ok(folder);
-  assert.ok(folder.includes(`data-meta="${projectsSummary}"`));
+  assert.ok(folder.includes(`>${projectsSummary}</p>`));
 
   const cards = [...folder.matchAll(/<div\b[^>]*\bdata-folder-item\b[^>]*data-w="(\d+)"[^>]*>[\s\S]*?<img\b[^>]*src="([^"]+)"/g)];
   assert.deepEqual(cards.map(([, width, image]) => [Number(width), image]),

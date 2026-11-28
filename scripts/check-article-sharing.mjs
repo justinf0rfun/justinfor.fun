@@ -47,7 +47,6 @@ test("the homepage Thoughts folder keeps one pinned preview with the article's t
   assert.match(folder, /href="\/thoughts"/);
   assert.match(folder, /data-layout="writing"/);
   assert.equal((folder.match(/\bdata-folder-item\b/g) ?? []).length, 1);
-  assert.match(folder, /data-kind="note"/);
   const pinned = read("../dist/thoughts/how-tanstack-start-became-my-default-framework/index.html");
   const header = pinned.match(/<header\b[^>]*id="article-top"[^>]*>([\s\S]*?)<\/header>/)?.[1];
   assert.ok(header, "the pinned published article must render its header");

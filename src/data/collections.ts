@@ -26,7 +26,7 @@ export interface Collection {
   title: string;
   meta: string;
   items: CollectionItem[];
-  layout?: "carousel" | "uses" | "projects" | "music" | "writing" | "memory" | "x-bookmarks";
+  layout: "uses" | "projects" | "music" | "writing" | "memory" | "x-bookmarks";
 }
 
 export const collections: Collection[] = [

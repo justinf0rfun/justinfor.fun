@@ -1,6 +1,5 @@
 ---
 import { Icon } from "astro-icon/components";
-import ParentLink from "./ParentLink.astro";
 import Card from "./Card.astro";
 import MusicFolder from "./MusicFolder.astro";
 import { normalise, type Collection } from "../data/collections";
@@ -39,9 +38,7 @@ const back = `M0,26 A26,26 0 0 1 26,0 L154,0 A26,26 0 0 1 180,26
 {collection.layout === "music" ? <MusicFolder class={className} /> : (<a
   href={`/${slug}`}
   data-folder={slug}
-  data-layout={collection.layout ?? "carousel"}
-  data-title={title}
-  data-meta={meta}
+  data-layout={collection.layout}
   class:list={["folder group block", className]}
 >
   <div class="relative aspect-20/17 w-full [perspective:1000px]">
@@ -63,7 +60,6 @@ const back = `M0,26 A26,26 0 0 1 26,0 L154,0 A26,26 0 0 1 180,26
           <div
             data-folder-item
             data-w={card.w}
-            data-kind={card.kind}
             class="item absolute left-1/2"
             style={`top:${card.top}%;width:${card.w}%;margin-left:${-card.w / 2}%;aspect-ratio:${card.ratio}`}
           >
@@ -93,10 +89,6 @@ const back = `M0,26 A26,26 0 0 1 26,0 L154,0 A26,26 0 0 1 180,26
   </div>
 </a>
 )}
-
-<template data-folder-parent-control>
-  <ParentLink label="Home" data-folder-parent-close />
-</template>
 
 <style>
   .folder {
@@ -138,55 +130,8 @@ const back = `M0,26 A26,26 0 0 1 26,0 L154,0 A26,26 0 0 1 180,26
   }
 </style>
 
-{/* Stage chrome is created by the script, so these can't be scoped styles -
-    Astro's scope attribute never lands on JS-built elements. */}
+{/* Flight layers are created by scripts and must share these global styles. */}
 <style is:global>
-  .fstage {
-    position: fixed;
-    inset: 0;
-    z-index: 40;
-    background: rgb(250 250 250 / 0.86);
-    backdrop-filter: blur(24px) saturate(140%);
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 240ms var(--ease-out);
-  }
-
-  .fstage.is-open {
-    opacity: 1;
-    pointer-events: auto;
-  }
-
-  .fstage-bar {
-    position: absolute;
-    inset: 0 0 auto;
-    display: flex;
-    align-items: center;
-    text-align: right;
-    justify-content: space-between;
-    padding: 1.5rem;
-  }
-
-  .fstage-title {
-    font-size: 0.875rem;
-    font-weight: 500;
-    color: var(--color-neutral-800);
-  }
-
-  .fstage-meta {
-    margin-top: 0.125rem;
-    font-size: 0.75rem;
-    color: var(--color-neutral-500);
-  }
-
-  .fstage-hint {
-    position: absolute;
-    inset: auto 0 1.75rem;
-    text-align: center;
-    font-size: 0.75rem;
-    color: var(--color-neutral-400);
-  }
-
   /* The staged folder rises above the scrim, and its press feedback is retired
      while the stage owns the motion. !important because the scoped .folder
      rules compile to equal specificity. */
@@ -246,8 +191,8 @@ const back = `M0,26 A26,26 0 0 1 26,0 L154,0 A26,26 0 0 1 180,26
     --radius: 3.5cqw;
   }
 
-  /* Project covers land in large white image mats rather than the generic
-     carousel. Tightening their stage padding makes the carried card and its
+  /* Project covers land in large white image mats. Tightening their stage
+     padding makes the carried card and its
      destination share the same visual proportions at full size. */
   a.folder.is-stage[data-layout="projects"] .frame {
     --pad: 1.3cqw;
@@ -311,16 +256,6 @@ const back = `M0,26 A26,26 0 0 1 26,0 L154,0 A26,26 0 0 1 180,26
   const shutSpring = { type: "spring", duration: 0.6, bounce: 0.25 } as const;
 
   const PUSH = 4; // how far neighbours yield on hover, in % of the folder's width
-  const SIDE = 0.6; // side-card scale on stage
-  const GAP = 0.08; // gap between staged cards, in units of card size
-
-  /* Hashed off the index rather than Math.random, so a card is tilted the same
-     way every visit - a photo that lands at a different angle each time reads
-     as a glitch, not as character. */
-  const tilt = (i: number) => {
-    const n = Math.sin((i + 1) * 127.1) * 43758.5453;
-    return (n - Math.floor(n)) * 12 - 6;
-  };
 
   interface Controller {
     slug: string;
@@ -341,7 +276,6 @@ const back = `M0,26 A26,26 0 0 1 26,0 L154,0 A26,26 0 0 1 180,26
   let stage: {
     slug: string;
     c: Controller;
-    active: number;
     base: { x: number; y: number }[];
     closing: boolean;
     uses: boolean;
@@ -488,10 +422,9 @@ const back = `M0,26 A26,26 0 0 1 26,0 L154,0 A26,26 0 0 1 180,26
       if (folder.dataset.layout === "writing" && !desktopWriting.matches) return;
       event.preventDefault();
       if (stage?.c === controllers.get(slug) && !stage.closing) {
-        // On stage, clicking a side card steps to it; anywhere else closes.
+        // Only a click outside the carried items closes the source folder.
         const hit = (event.target as HTMLElement).closest<HTMLElement>("[data-folder-item]");
-        if (hit) go(items.indexOf(hit));
-        else requestClose();
+        if (!hit) requestClose();
         return;
       }
       if (!stage) openStage(slug, true);
@@ -499,26 +432,9 @@ const back = `M0,26 A26,26 0 0 1 26,0 L154,0 A26,26 0 0 1 180,26
   });
 
   /* ------------------------------------------------------------------ */
-  /* Stage: the folder's own cards fly out and become the carousel        */
+  /* Overlays: carry the folder's cards to their feature-owned surfaces   */
   /* ------------------------------------------------------------------ */
 
-  const overlay = document.createElement("div");
-  overlay.className = "fstage";
-  overlay.inert = true;
-  overlay.setAttribute("aria-hidden", "true");
-  overlay.innerHTML = `
-    <header class="fstage-bar">
-      <div>
-        <p class="fstage-title"></p>
-        <p class="fstage-meta"></p>
-      </div>
-    </header>
-    <p class="fstage-hint">← →</p>`;
-  const parentControl = document.querySelector<HTMLTemplateElement>("[data-folder-parent-control]");
-  if (parentControl) overlay.querySelector(".fstage-bar")!.prepend(parentControl.content.cloneNode(true));
-  document.body.appendChild(overlay);
-  const overlayTitle = overlay.querySelector<HTMLElement>(".fstage-title")!;
-  const overlayMeta = overlay.querySelector<HTMLElement>(".fstage-meta")!;
   const usesOverlay = document.querySelector<HTMLElement>('[data-uses-stage="overlay"]');
   const usesContent = usesOverlay?.querySelector<HTMLElement>(".uses-content");
   const usesTargetFor = (index: number) => usesOverlay?.querySelector<HTMLElement>(`[data-use-logo-target="${index}"]`);
@@ -560,8 +476,6 @@ const back = `M0,26 A26,26 0 0 1 26,0 L154,0 A26,26 0 0 1 180,26
     };
   };
 
-  const isNote = (c: Controller, i: number) => c.items[i].dataset.kind === "note";
-
   /* Where a card sits with no transform applied - offsetLeft/Top ignore
      transforms, so this is stable however far the fan has moved things. */
   const baseCenter = (c: Controller, i: number) => {
@@ -571,62 +485,6 @@ const back = `M0,26 A26,26 0 0 1 26,0 L154,0 A26,26 0 0 1 180,26
       x: rect.left + item.offsetLeft + item.offsetWidth / 2,
       y: rect.top + item.offsetTop + item.offsetHeight / 2,
     };
-  };
-
-  /* Lay the cards out around the active one: centre card full size and
-     straight, neighbours at 60% with their tilt back, everything on one
-     vertical centreline. All in px - the stage is viewport-space. */
-  const render = (opts: object, stagger = 0) => {
-    if (
-      !stage ||
-      stage.uses ||
-      stage.projects ||
-      stage.memory ||
-      stage.writing ||
-      stage.xBookmarks
-    )
-      return;
-    const { c, active, base } = stage;
-    const unit = Math.min(innerWidth * 0.46, innerHeight * 0.52);
-
-    /* An article at centre gets a bigger budget than a picture - it's being
-       read, not looked at. Same card, just allowed more of the screen. */
-    const fit = (i: number) => {
-      const item = c.items[i];
-      if (i === active && isNote(c, i))
-        return Math.min(
-          (innerWidth * 0.6) / item.offsetWidth,
-          (innerHeight * 0.82) / item.offsetHeight,
-        );
-      const s = unit / Math.max(item.offsetWidth, item.offsetHeight);
-      return i === active ? s : s * SIDE;
-    };
-
-    /* Spacing pitches off the centre card's real visual width, so neighbours
-       clear it whether it's a photo at unit size or a full-width article. */
-    const halfCentre = (fit(active) * c.items[active].offsetWidth) / 2;
-    const reach = halfCentre + unit * GAP + (unit * SIDE) / 2;
-
-    c.items.forEach((item, i) => {
-      const d = i - active;
-      const x =
-        d === 0
-          ? innerWidth / 2
-          : innerWidth / 2 +
-            Math.sign(d) * (reach + (Math.abs(d) - 1) * unit * (SIDE + GAP));
-      item.style.zIndex = String(30 + c.items.length - Math.abs(d));
-      animate(
-        item,
-        {
-          x: x - base[i].x,
-          y: innerHeight / 2 - base[i].y,
-          scale: fit(i),
-          rotate: d === 0 ? 0 : tilt(i),
-          opacity: Math.max(0.3, 1 - Math.abs(d) * 0.16),
-        },
-        { ...opts, delay: Math.abs(d) * stagger },
-      );
-    });
   };
 
   const openUses = () => {
@@ -753,11 +611,9 @@ const back = `M0,26 A26,26 0 0 1 26,0 L154,0 A26,26 0 0 1 180,26
     const memory = c.folder.dataset.layout === "memory";
     const writing = c.folder.dataset.layout === "writing";
     const xBookmarks = c.folder.dataset.layout === "x-bookmarks";
-    const carried = uses || projects || memory || writing || xBookmarks;
     stage = {
       slug,
       c,
-      active: 0,
       base: [],
       closing: false,
       uses,
@@ -768,13 +624,6 @@ const back = `M0,26 A26,26 0 0 1 26,0 L154,0 A26,26 0 0 1 180,26
     };
 
     if (push) history.pushState({ folder: slug }, "", `/${slug}`);
-    if (!carried) {
-      overlayTitle.textContent = c.folder.dataset.title ?? "";
-      overlayMeta.textContent = c.folder.dataset.meta ?? "";
-      overlay.classList.add("is-open");
-      overlay.inert = false;
-      overlay.setAttribute("aria-hidden", "false");
-    }
     document.documentElement.style.overflow = "hidden";
     c.folder.classList.add("is-stage", "is-scaled");
 
@@ -798,13 +647,12 @@ const back = `M0,26 A26,26 0 0 1 26,0 L154,0 A26,26 0 0 1 180,26
     });
 
     // The flap flings right out of the way and vanishes; the cards pour out.
-    if (!xBookmarks) animate(c.flap, { rotateX: -80, opacity: 0 }, memory && !memoryMotion.matches ? instant : carried ? flingSpring : spring(flingSpring));
+    if (!xBookmarks) animate(c.flap, { rotateX: -80, opacity: 0 }, memory && !memoryMotion.matches ? instant : flingSpring);
     if (uses) openUses();
     else if (projects) openProjects();
     else if (memory) void openMemory();
     else if (writing) openWriting();
     else if (xBookmarks) openXBookmarks();
-    else render(spring(stageSpring), 0.05);
   };
 
   const closeStage = async () => {
@@ -813,16 +661,6 @@ const back = `M0,26 A26,26 0 0 1 26,0 L154,0 A26,26 0 0 1 180,26
     const { c } = stage;
     const memoryReduced = stage.memory && !memoryMotion.matches;
 
-    if (
-      !stage.uses &&
-      !stage.projects &&
-      !stage.memory &&
-      !stage.writing &&
-      !stage.xBookmarks
-    )
-      overlay.classList.remove("is-open");
-    overlay.inert = true;
-    overlay.setAttribute("aria-hidden", "true");
     document.documentElement.style.overflow = "";
     // Radius starts easing back now, in step with the shrink about to start —
     // not after it, once the cards have already landed.
@@ -949,13 +787,7 @@ const back = `M0,26 A26,26 0 0 1 26,0 L154,0 A26,26 0 0 1 180,26
     await animate(
       c.flap,
       { rotateX: 0, opacity: 1 },
-      memoryReduced ? instant : stage.uses ||
-        stage.projects ||
-        stage.memory ||
-        stage.writing ||
-        stage.xBookmarks
-        ? shutSpring
-        : spring(shutSpring),
+      memoryReduced ? instant : shutSpring,
     ).finished;
 
     if (stage.memory && memoryOverlay) {
@@ -976,34 +808,12 @@ const back = `M0,26 A26,26 0 0 1 26,0 L154,0 A26,26 0 0 1 180,26
     stage = null;
   };
 
-  const go = (next: number) => {
-    if (
-      !stage ||
-      stage.closing ||
-      stage.uses ||
-      stage.projects ||
-      stage.memory ||
-      stage.writing ||
-      stage.xBookmarks
-    )
-      return;
-    const clamped = Math.max(0, Math.min(stage.c.items.length - 1, next));
-    if (clamped === stage.active) return;
-    stage.active = clamped;
-    render(spring(stageSpring));
-  };
-
   /* Closing goes through history when we put an entry there, so the back
      button and the close button are the same path - popstate does the work. */
   const requestClose = () => {
     if (history.state?.folder) history.back();
     else closeStage();
   };
-
-  overlay.addEventListener("click", (event) => {
-    const target = event.target as HTMLElement;
-    if (target === overlay || target.closest("[data-folder-parent-close]")) requestClose();
-  });
 
   usesOverlay
     ?.querySelector<HTMLElement>("[data-uses-close]")
@@ -1026,27 +836,8 @@ const back = `M0,26 A26,26 0 0 1 26,0 L154,0 A26,26 0 0 1 180,26
     ?.addEventListener("click", requestClose);
 
   addEventListener("keydown", (event) => {
-    if (!stage || stage.closing) return;
-    if (
-      !stage.uses &&
-      !stage.projects &&
-      !stage.memory &&
-      !stage.writing &&
-      !stage.xBookmarks &&
-      event.key === "ArrowRight"
-    )
-      go(stage.active + 1);
-    else if (
-      !stage.uses &&
-      !stage.projects &&
-      !stage.memory &&
-      !stage.writing &&
-      !stage.xBookmarks &&
-      event.key === "ArrowLeft"
-    )
-      go(stage.active - 1);
-    else if (event.key === "Escape") requestClose();
-    else return;
+    if (!stage || stage.closing || event.key !== "Escape") return;
+    requestClose();
     event.preventDefault();
   });
 
@@ -1059,20 +850,10 @@ const back = `M0,26 A26,26 0 0 1 26,0 L154,0 A26,26 0 0 1 180,26
     }
   });
 
-  /* Stage geometry is viewport-derived, so a resize invalidates both the base
-     centres and the targets. Snap rather than animate - a resize is not a
-     state change the user is watching. */
+  // Keep reverse-flight source geometry aligned after a viewport resize.
   addEventListener("resize", () => {
     if (!stage || stage.closing) return;
     stage.base = stage.c.items.map((_, i) => baseCenter(stage.c, i));
-    if (
-      !stage.uses &&
-      !stage.projects &&
-      !stage.memory &&
-      !stage.writing &&
-      !stage.xBookmarks
-    )
-      render(instant);
   });
 
 </script>

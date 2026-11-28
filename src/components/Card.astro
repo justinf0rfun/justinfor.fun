@@ -8,8 +8,7 @@ interface Props {
 const { card } = Astro.props;
 ---
 
-{/* Fills whatever frame it's given - a shaped slot in a folder, or a slide in
-    the carousel - so the same object appears in both places. The wrapper exists
+{/* Fills its shaped folder slot and carried flight copy. The wrapper exists
     to be the query container: the elements below size themselves in cqw against
     it, and an element can't query itself. */}
 <div class="frame">
@@ -44,7 +43,7 @@ const { card } = Astro.props;
 
 <style>
   /* Everything inside is sized in cqw - % of the card's own width - so a card
-     rendered at 90px in a folder and at 350px in the carousel is proportionally
+     rendered at 90px in a folder and at 350px during a flight is proportionally
      identical rather than one having chunky corners and hairline text. */
   .frame {
     container-type: inline-size;

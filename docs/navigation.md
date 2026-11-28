@@ -23,7 +23,7 @@ Providing `href` renders a real anchor. Position it at the header's left, with t
 
 Omitting `href` renders a `type="button"` control. Forward the existing overlay's `data-*-close` hook so the folder controller performs its normal history and reverse animation. Do not also navigate to `/`, reload the homepage or add a second close handler. Closed overlays must be inert.
 
-The generic folder stage clones the same component from an inert `<template>` rather than maintaining separate button markup. Its arrow SVG is inline and self-contained so cloned controls never depend on a symbol definition inside another hidden template.
+Every collection declares an explicit supported layout. Each showcase renders its own shared parent control; there is no generic carousel fallback. Folder owns the shared flight and history handoff, while Music and Books retain their feature-specific navigation.
 
 ## Appearance and checks
 
@@ -31,7 +31,7 @@ The component owns the 32px avatar, label, avatar-to-arrow hover/focus animation
 
 ## Return sound
 
-The base `Layout` installs one delegated click listener for `ParentLink`, so overlay controls cloned later also work without relying on scripts inside inert templates. It only sounds on trusted activation of `[data-parent-navigation]`. The Dock's `ThemeDial` reuses the same synth for trusted changes between light, dark, and system appearance; hovering and automatic OS appearance changes stay silent. Other controls and programmatic clicks remain silent. Each consumer creates its Web Audio context and 30ms noise buffer lazily, with no audio downloads or autoplay.
+The base `Layout` installs one delegated click listener for `ParentLink`, shared by standalone and overlay controls. It only sounds on trusted activation of `[data-parent-navigation]`. The Dock's `ThemeDial` reuses the same synth for trusted changes between light, dark, and system appearance; hovering and automatic OS appearance changes stay silent. Other controls and programmatic clicks remain silent. Each consumer creates its Web Audio context and 30ms noise buffer lazily, with no audio downloads or autoplay.
 
 `ThemeDial.astro` and `theme-dial.ts` own the single 44px appearance control. Click cycles Light → Dark → System. The classic head script in `Layout.astro` reads `home-theme` before paint and owns system preference changes. Home, Music, and What I Use follow the system in System mode, and Books uses the color resolved at load. The sun morphs through an eclipse into the moon, and a half-lit disk and A identify System. A brief label and accessible next-action name explain the current mode. Pointer changes reveal the new page from the control using a 360ms native View Transition, keeping the Dock in a separate stable layer. Keyboard activation, reduced motion, unsupported browsers, and changes with the same effective color apply immediately. Rapid clicks skip stale snapshots. Moments sheets reserve at least 320px of reading width where the viewport permits, independently of the compact Dock.
 
