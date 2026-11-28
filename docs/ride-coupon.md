@@ -23,6 +23,10 @@ floating pack without remounting its frame.
 The standalone pack starts with its own full viewport. The same runtime
 completes the reveal locally and the replay button returns it to the entrance.
 
+Reloading the embedded frame starts a fresh floating pack. An expanded pack
+releases its dialog and page scroll lock. When the pack owned focus, the host
+can restore it once the new document is ready.
+
 Tear completion requests the foreground automatically. Pointer up, cancellation,
 lost capture and window blur all use the original `letGo` end path, which releases
 capture and notifies the host once. There is no separate held-pointer flag that
@@ -44,7 +48,8 @@ Inspired keeps it visible but still; grabbing the wrapper resumes it and dismiss
 the inspector. The compact pack moves above the footer on small screens.
 
 `pnpm verify` checks the runtime declarations, URL mapping and tear end paths.
-`pnpm verify:browser` checks the embedded reveal, full viewport geometry, focus
-and reset. It also exercises a standalone pointer tear and replay. Evaluate
-`scripts/probe-ride-coupon-entrance.js` on the homepage to check the first visible
-pose, screen-edge bleed and continued motion before the entrance settles.
+`pnpm verify:browser` checks the embedded reveal, full viewport geometry, focus,
+reset, iframe reload in both presentations, and a standalone pointer tear and
+replay. Evaluate `scripts/probe-ride-coupon-entrance.js` on the homepage to check
+the first visible pose, screen-edge bleed and continued motion before the
+entrance settles.

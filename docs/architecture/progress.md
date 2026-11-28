@@ -443,3 +443,21 @@ entry, forward and reverse boundaries, and focus return.
   Type checking reported zero errors across 229 files, the architecture
   check examined 198 source files, and all 270 checks passed. The full
   Chromium and local Workerd runs passed against the build.
+
+## Round 14 · Holo frame replacement
+
+The previous build left a reloaded compact frame without a startup
+command. An expanded reload also left the host modal and the page's
+scroll lock in place. The same two browser cases now recover a fresh
+compact pack and can reveal all five original card identities and
+configured offers again.
+
+The host owns readiness for the active frame document. In Chromium and
+desktop WebKit the compact case retained a focused Home control and the
+expanded case restored focus to the replacement iframe. The existing
+Escape case still resets within the same document.
+
+The build generated 27 pages and preserved all 41 active Vite files.
+Type checking reported zero errors across 229 files and all 270 checks
+passed. The full Chromium and local Workerd verification passed, along
+with the focused desktop WebKit test on the build.

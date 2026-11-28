@@ -549,3 +549,16 @@ The first preparation consumes that state directly. A mount into an
 already-open overlay, an interrupted flight and later sessions use the
 synchronous reset before the next flight measures its targets. This
 retains the filtered reopen and Grok SVG handoff contracts.
+
+## 38 · Tie embedded Holo startup to the active frame document
+
+The iframe's WindowProxy persists across navigation. Its `contentDocument`
+identifies the document currently in the frame. The host associates its
+startup command with that document and uses the existing child bootstrap
+for each replacement. [HTML Standard, WindowProxy](https://html.spec.whatwg.org/multipage/nav-history-apis.html#the-windowproxy-exotic-object) · [HTML Standard, contentDocument](https://html.spec.whatwg.org/multipage/iframe-embed-object.html#dom-iframe-contentdocument)
+
+A replacement clears the old readiness and returns an expanded pack to its
+compact presentation. The host waits for the replacement runtime before
+starting it, with the existing visibility and coverage gates. Once the new
+pack is ready, the host can restore its prior focus. A surface with its own
+focus can keep it during recovery.
