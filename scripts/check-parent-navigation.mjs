@@ -6,13 +6,27 @@ const dist = new URL("../dist/", import.meta.url);
 const read = path => readFileSync(new URL(path, dist), "utf8");
 const parents = html => [...html.matchAll(/<a\b[^>]*\sdata-parent-navigation(?=[\s=>])[^>]*>[\s\S]*?<\/a>/g)].map(match => match[0]);
 const collectionPages = [
-  ["what-i-use", "uses"],
-  ["projects", "projects"],
-  ["music", "music"],
-  ["memory", "memory"],
-  ["thoughts", "writing"],
-  ["x-threads", "x-bookmarks"],
+  ["what-i-use", "uses", "uses-stage"],
+  ["projects", "projects", "projects-stage"],
+  ["music", "music", "music-page"],
+  ["memory", "memory", "memory-page"],
+  ["thoughts", "writing", "writing-stage"],
+  ["x-threads", "x-bookmarks", "x-bookmarks-stage"],
 ];
+
+function routeStyles(path) {
+  const html = read(path);
+  const route = new URL(path, "https://build.test/");
+  const styles = [...html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)].map(([, css]) => css);
+  for (const [link] of html.matchAll(/<link\b[^>]*>/g)) {
+    if (!/\srel="stylesheet"/.test(link)) continue;
+    const href = link.match(/\shref="([^"]+)"/)?.[1];
+    if (!href) continue;
+    const asset = new URL(href, route);
+    if (asset.origin === route.origin) styles.push(read(asset.pathname.slice(1)));
+  }
+  return styles.join("\n");
+}
 
 function collectionStage(html, hook, mode) {
   const opening = html.match(new RegExp(`<[^>]+data-${hook}-stage="${mode}"[^>]*>`))?.[0];
@@ -90,5 +104,20 @@ test("every collection URL renders its explicit standalone showcase and Home con
     assert.equal(controls.length, 1, slug);
     assert.match(controls[0], /href="\/"/, slug);
     assert.match(controls[0], /aria-label="Back to Home"/, slug);
+  }
+});
+
+test("standalone collection routes load their own showcase CSS without other collection styles", async t => {
+  const home = routeStyles("index.html");
+  const showcase = marker => new RegExp(`\\.${marker}(?![\\w-])`);
+  for (const [slug, , marker] of collectionPages) {
+    assert.match(home, showcase(marker), `Home loads the ${slug} overlay styles`);
+    await t.test(slug, () => {
+      const css = routeStyles(`${slug}/index.html`);
+      assert.match(css, showcase(marker), `/${slug} loads its own showcase styles`);
+      const unrelated = collectionPages.filter(([other, , name]) => other !== slug && showcase(name).test(css))
+        .map(([other]) => other);
+      assert.deepEqual(unrelated, [], `/${slug} loads unrelated collection styles`);
+    });
   }
 });

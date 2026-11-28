@@ -1,0 +1,9 @@
+---
+import Layout from "../layouts/Layout.astro";
+import UsesGrid from "../components/UsesGrid.astro";
+import { collectionDetails } from "../data/collections";
+---
+
+<Layout title={`${collectionDetails.uses.title} - Justin`} full theme="live">
+  <UsesGrid mode="standalone" />
+</Layout>

@@ -1,0 +1,9 @@
+---
+import Layout from "../layouts/Layout.astro";
+import XBookmarksShowcase from "../components/XBookmarksShowcase.astro";
+import { collectionDetails } from "../data/collections";
+---
+
+<Layout title={`${collectionDetails["x-bookmarks"].title} - Justin`} full>
+  <XBookmarksShowcase mode="standalone" />
+</Layout>

@@ -1,0 +1,9 @@
+---
+import Layout from "../layouts/Layout.astro";
+import ProjectsShowcase from "../components/ProjectsShowcase.astro";
+import { collectionDetails } from "../data/collections";
+---
+
+<Layout title={`${collectionDetails.projects.title} - Justin`} full surface="projects">
+  <ProjectsShowcase mode="standalone" />
+</Layout>

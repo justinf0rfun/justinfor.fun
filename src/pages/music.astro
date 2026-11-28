@@ -1,0 +1,9 @@
+---
+import Layout from "../layouts/Layout.astro";
+import MusicShowcase from "../components/MusicShowcase.astro";
+import { collectionDetails } from "../data/collections";
+---
+
+<Layout title={`${collectionDetails.music.title} - Justin`} full theme="live">
+  <MusicShowcase />
+</Layout>

@@ -1,0 +1,9 @@
+---
+import Layout from "../layouts/Layout.astro";
+import MemoryShowcase from "../components/MemoryShowcase.astro";
+import { collectionDetails } from "../data/collections";
+---
+
+<Layout title={`${collectionDetails.memory.title} - Justin`} full>
+  <MemoryShowcase />
+</Layout>
