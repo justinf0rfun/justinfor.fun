@@ -498,3 +498,20 @@ Moments and Email check their own layer visibility before handling
 keyboard or outside interactions. Covered email descendants follow
 the layer's visibility. This prevents keyboard interaction from closing
 or entering the sheet behind the collection.
+
+## 34 · Reuse Tab containment for single-surface panels
+
+Compact Chat, Email and the Inspired list use the existing collection
+focus scope. The active surface owns initial focus and whether it is
+modal at the current viewport. The scope uses native sequential behavior
+between controls and wraps at the boundary or after focus falls outside.
+When the surface itself initially has focus, the scope explicitly
+enters at the first or last tab stop for consistent keyboard entry.
+The email Send button owns its temporary removal from sequential focus
+while preparing the receipt. Inspired retains prevent-scroll focus.
+Both Inspired and Chat let native dialogs take Escape priority.
+
+Moments includes an external Dock trigger in its focus order and directs
+focus there during transitions. Article Share retains local boundary
+wrapping within its native dialog. In a Chromium probe with that handler
+suppressed, stepping past either edge took focus out of the document.

@@ -364,3 +364,31 @@ entry, forward and reverse boundaries, and focus return.
 - The final build generated 27 pages, preserved 41 active Vite files,
   reported zero type errors across 227 files and passed 268 checks.
   Workerd and the complete Chromium smoke passed.
+
+## Round 12 · Compact focus and radio browser coverage
+
+| Commit | Completed change |
+| --- | --- |
+| `77af1cf` | Exercise the Engineering Radio Dock and terminal with deterministic server-rendered articles. |
+| `bb4285d` | Share compact panel Tab containment and give the native Share dialog priority over Inspired. |
+| `eb10c6e` | Preserve initial sheet focus and let Radio handle Escape ahead of desktop Chat. |
+
+- Before the fix, Chromium moved focus to the Chat backdrop when Send
+  and Voice became disabled while Justin was typing. The regression
+  verifies both Tab directions during a reply and both text and voice
+  boundaries. Compact Email covers initial focus, busy Send, receipt
+  focus and Escape. Compact Inspired covers disabled-link skipping and
+  boundary wrapping.
+- On an article opened through Inspired, Escape previously dismissed
+  the credits and left Share open. The browser now observes Share close
+  first, with its opener regaining focus before Escape can close Inspired.
+- The Radio check renders a deterministic four-article fixture through
+  the production renderer, then verifies connection, channel and archive
+  views, dial and command input, focus return and the no-signal fallback.
+- A WebKit probe found that Escape over desktop Chat dismissed Chat
+  while the Radio dialog stayed open. It also found that Tab from the
+  newly focused Email sheet skipped Close. The exact sequences passed
+  after the fix in both WebKit and Chromium on the isolated dev server.
+- The build generated 27 pages, preserved all 41 active Vite files and
+  reported zero type errors across 229 files. All 268 checks, Workerd
+  smoke and the complete Chromium smoke passed on the local build.
