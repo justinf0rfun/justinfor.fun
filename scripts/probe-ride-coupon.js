@@ -9,7 +9,7 @@
   await waitFor(() => host.dataset.ready === "true", "The original pack should become ready.");
   const frame = host.querySelector("iframe"), originalWindow = frame.contentWindow, child = frame.contentDocument;
   await waitFor(() => child.body.dataset.phase === "idle", "The entrance should settle before the interaction checks.");
-  window.dispatchEvent(new MessageEvent("message", { origin: location.origin, source: window, data: { type: "ride-pack", event: "open" } }));
+  window.dispatchEvent(new MessageEvent("message", { origin: location.origin, source: window, data: { type: "ride-pack", event: "released" } }));
   assert(host.dataset.expanded === "false", "Another window must not open the pack.");
   child.getElementById("hit").click();
   await waitFor(() => host.matches(":modal"), "Releasing the native wrapper should enter the foreground stage.");

@@ -40,6 +40,82 @@ async function homeCovered(page, covered) {
     document.querySelector("[data-ride-coupon]").dataset.covered === String(covered), covered);
 }
 
+async function verifyRideCouponHost() {
+  const page = await pageFor({ viewport: { width: 1366, height: 900 }, reducedMotion: "reduce" });
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  try {
+    await page.route(url => url.origin === origin && url.pathname === "/holo/ride-pack.html", route => route.fulfill({
+      contentType: "text/html",
+      body: `<!doctype html><script>
+        const state = document.documentElement.dataset;
+        const calls = [];
+        const record = mode => { calls.push(mode); state.calls = calls.join(","); };
+        window.holoPack = { full: () => record("full"), compact: () => record("compact") };
+        addEventListener("message", ({ source, origin, data }) => {
+          if (source !== parent || origin !== location.origin || data?.type !== "ride-pack-command") return;
+          if (data.command === "start") state.starts = String(Number(state.starts ?? 0) + 1);
+          if (data.command === "pause") state.paused = String(data.paused);
+        });
+        parent.postMessage({ type: "ride-pack", event: "loaded" }, location.origin);
+      </script>`,
+    }));
+    await visit(page, "/");
+    const host = page.locator("[data-ride-coupon]");
+    const iframe = host.locator("iframe");
+    const child = page.frameLocator("[data-ride-coupon] iframe");
+    const signal = event => child.locator("html").evaluate((_element, event) => {
+      parent.postMessage({ type: "ride-pack", event }, location.origin);
+    }, event);
+
+    await child.locator('html[data-starts="1"]').waitFor({ state: "attached" });
+    await host.and(page.locator('[open][inert][data-expanded="false"][data-ready="false"]')).waitFor({ state: "attached" });
+    await signal("enter");
+    await host.and(page.locator('[data-ready="true"][data-entering="true"]:not([inert])')).waitFor({ state: "attached" });
+    await signal("ready");
+    await host.and(page.locator('[data-phase="ready"][data-entering="false"]')).waitFor({ state: "attached" });
+    await iframe.evaluate(frame => { window.rideFixtureDocument = frame.contentDocument; });
+
+    await page.evaluate(() => new Promise(resolve => {
+      const observe = event => {
+        if (event.source !== window || event.data?.type !== "ride-pack" || event.data.event !== "released") return;
+        removeEventListener("message", observe);
+        resolve();
+      };
+      addEventListener("message", observe);
+      window.postMessage({ type: "ride-pack", event: "released" }, location.origin);
+    }));
+    assert.equal(await host.getAttribute("data-phase"), "ready", "Ignore a valid release sent by a different same-origin window");
+    assert.equal(await host.evaluate(dialog => dialog.matches(":modal")), false);
+
+    await signal("released");
+    await host.and(page.locator(':modal[data-expanded="true"]')).waitFor({ state: "visible" });
+    assert.equal(await host.locator("h2").evaluate(title => title === document.activeElement), true);
+    await child.locator('html[data-calls="full"]').waitFor({ state: "attached" });
+
+    await page.keyboard.press("Escape");
+    await host.and(page.locator('[open][data-expanded="false"]:not(:modal)')).waitFor({ state: "attached" });
+    await child.locator('html[data-calls="full,compact"]').waitFor({ state: "attached" });
+    assert.equal(await iframe.evaluate(frame => frame.contentDocument === window.rideFixtureDocument && frame === document.activeElement), true,
+      "Escape restores focus to the original compact frame");
+    await signal("ready");
+    await host.and(page.locator('[data-phase="ready"]')).waitFor({ state: "attached" });
+
+    await page.locator('[data-folder="projects"]').click();
+    await homeCovered(page, true);
+    await child.locator('html[data-paused="true"]').waitFor({ state: "attached" });
+    await signal("released");
+    await host.and(page.locator('[data-phase="released"][data-expanded="false"]:not(:modal)')).waitFor({ state: "attached" });
+    await page.locator('[data-projects-stage="overlay"] [data-projects-close]').click();
+    await homeCovered(page, false);
+    await child.locator('html[data-paused="false"][data-starts="1"][data-calls="full,compact"]').waitFor({ state: "attached" });
+    assert.deepEqual(errors, []);
+    console.log("Holo: trusted child messages, native dialog and focus, covered release and pause/resume");
+  } finally {
+    await page.context().close();
+  }
+}
+
 async function documentLocks(page) {
   return page.evaluate(() => ({
     overflow: document.documentElement.style.overflow,
@@ -108,6 +184,7 @@ const collections = [
 
 try {
   browser = await chromium.launch();
+  await verifyRideCouponHost();
   const desktop = await pageFor({ viewport: { width: 1366, height: 900 }, reducedMotion: "no-preference" });
   const desktopErrors = [];
   const desktopRequests = new Set();
