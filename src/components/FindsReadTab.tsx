@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { animate, motion, useMotionValue, useTransform } from "motion/react";
+import { onFindsClosing } from "../lib/finds-lifecycle";
 import { drawerSpring } from "../lib/finds-motion";
 import { readTabIsPulling, readTabOffset, readTabShouldOpen } from "../lib/finds-read-tab";
 
@@ -31,12 +32,10 @@ export default function FindsReadTab({ number, reading, onGrab, onOpen }: {
   useLayoutEffect(() => { release(true); if (!reading) y.jump(0); }, [reading, reduced, y]);
   useEffect(() => {
     const cancel = () => release(true), hidden = () => { if (document.hidden) cancel(); };
-    const stage = element.current?.closest("[data-x-bookmarks-stage]");
-    const observer = new MutationObserver(() => { if (stage?.getAttribute("aria-hidden") === "true" || stage?.getAttribute("data-x-bookmarks-state") === "closing") { cancel(); y.jump(0); } });
-    if (stage) observer.observe(stage, { attributes: true, attributeFilter: ["aria-hidden", "data-x-bookmarks-state"] });
+    const stopClosing = onFindsClosing(element.current, () => { cancel(); y.jump(0); });
     window.addEventListener("blur", cancel); window.addEventListener("resize", cancel); document.addEventListener("visibilitychange", hidden);
     return () => {
-      observer.disconnect(); window.removeEventListener("blur", cancel); window.removeEventListener("resize", cancel); document.removeEventListener("visibilitychange", hidden);
+      stopClosing?.(); window.removeEventListener("blur", cancel); window.removeEventListener("resize", cancel); document.removeEventListener("visibilitychange", hidden);
       const current = gesture.current; gesture.current = null; y.stop();
       if (current && element.current?.hasPointerCapture(current.pointer)) element.current.releasePointerCapture(current.pointer);
     };

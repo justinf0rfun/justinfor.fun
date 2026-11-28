@@ -7,6 +7,7 @@ import FindsReadTab from "./FindsReadTab";
 import FindsReader from "./FindsReader";
 import { scrubVelocity } from "../lib/finds-scrubber";
 import { createDrawerTransfer } from "../lib/finds-drawer-transfer";
+import { onFindsClosing } from "../lib/finds-lifecycle";
 import { paperArrival } from "../lib/drawer-flight";
 import { stepSound } from "../lib/step-sound";
 import "./finds/FindsCabinet.css";
@@ -144,13 +145,9 @@ export default function FindsCabinet() {
     return () => { controller.dispose(); drawerTransfer.current = null; };
   }, [arrival]);
   useLayoutEffect(() => { drawerTransfer.current?.commit(); }, [drawerRequest]);
-  useEffect(() => {
-    const stage = root.current?.closest<HTMLElement>("[data-x-bookmarks-stage]");
-    if (!stage) return;
-    const observer = new MutationObserver(() => { if (stage.getAttribute("aria-hidden") === "true" || stage.dataset.xBookmarksState === "closing") { setReading(false); setHandoff(null); drawerTransfer.current?.finish(); soundEnabled.current = false; stepSound.stop(); } });
-    observer.observe(stage, { attributes: true, attributeFilter: ["aria-hidden", "data-x-bookmarks-state"] });
-    return () => observer.disconnect();
-  }, []);
+  useEffect(() => onFindsClosing(root.current, () => {
+    setReading(false); setHandoff(null); drawerTransfer.current?.finish(); soundEnabled.current = false; stepSound.stop();
+  }), []);
   useLayoutEffect(() => {
     const element = rail.current;
     if (!element) return;

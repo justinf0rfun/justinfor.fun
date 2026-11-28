@@ -1,4 +1,5 @@
 import { animate, type AnimationPlaybackControlsWithThen } from "motion";
+import { notifyFindsClosing } from "../lib/finds-lifecycle";
 import { drawerSpring } from "../lib/finds-motion";
 
 // Carry the actual wooden face instead of the old disposable paper flight.
@@ -11,6 +12,7 @@ export function createXBookmarksTransition(overlay: HTMLElement) {
     overlay.dataset.xBookmarksState = state;
     overlay.classList.toggle("is-open", state !== "closed");
     overlay.setAttribute("aria-hidden", String(state === "closed")); overlay.inert = state === "closed";
+    if (state === "closing") notifyFindsClosing(overlay);
   };
   const clear = () => { flight?.stop(); twin?.remove(); twin = null; overlay.classList.remove("is-arriving"); };
   const pose = (element: HTMLElement, base: DOMRect) => {
@@ -26,8 +28,8 @@ export function createXBookmarksTransition(overlay: HTMLElement) {
     document.body.append(twin); return rect;
   };
   return {
-    async open(next: { folder: HTMLElement; items: HTMLElement[] }) {
-      const run = ++generation; clear(); surface?.stop(); source = next.folder; face = source.querySelector("[data-folder-flap]");
+    async open({ folder }: { folder: HTMLElement }) {
+      const run = ++generation; clear(); surface?.stop(); source = folder; face = source.querySelector("[data-folder-flap]");
       const base = makeTwin(); setState("opening"); overlay.classList.add("is-arriving");
       source.style.visibility = "hidden";
       surface = animate(overlay, { opacity: [0, 1] }, { duration: instant() ? 0 : .26 });
