@@ -20,6 +20,18 @@ export async function verifyHoloRuntime({ pageFor, visit }) {
     await pack.locator("#hit").press("Enter");
     await host.and(page.locator(':modal[data-expanded="true"]')).waitFor({ state: "visible" });
     await pack.locator('body[data-phase="spread"]').waitFor({ state: "attached" });
+    const foreground = await host.evaluate(dialog => {
+      const bounds = dialog.getBoundingClientRect();
+      const frame = dialog.querySelector("iframe");
+      return {
+        fillsViewport: Math.abs(bounds.width - innerWidth) < 1 && Math.abs(bounds.height - innerHeight) < 1 &&
+          frame.contentWindow.innerWidth === innerWidth && frame.contentWindow.innerHeight === innerHeight,
+        unclipped: getComputedStyle(frame.parentElement).clipPath === "none",
+        scrollLocked: getComputedStyle(document.documentElement).overflow === "hidden",
+        closeFocusVisible: dialog.querySelector("[data-ride-close]").matches(":focus-visible"),
+      };
+    });
+    assert.deepEqual(foreground, { fillsViewport: true, unclipped: true, scrollLocked: true, closeFocusVisible: false });
     const cards = await pack.locator(".card").evaluateAll(elements => elements.map(card => ({
       id: card.dataset.card, link: card.getAttribute("href"), logo: Boolean(card.querySelector('.name img[alt="DiDi"]')),
     })));

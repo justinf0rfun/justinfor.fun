@@ -20,6 +20,9 @@ preview effects are suppressed so they cannot expose a small clipping rectangle.
 The source's replay button stays in the foreground; Close or Escape restores the
 floating pack without remounting its frame.
 
+The standalone pack starts with its own full viewport. The same runtime
+completes the reveal locally and the replay button returns it to the entrance.
+
 Tear completion requests the foreground automatically. Pointer up, cancellation,
 lost capture and window blur all use the original `letGo` end path, which releases
 capture and notifies the host once. There is no separate held-pointer flag that
@@ -40,8 +43,8 @@ Other homepage surfaces hide/pause the floating pack. Hidden tabs also pause it.
 Inspired keeps it visible but still; grabbing the wrapper resumes it and dismisses
 the inspector. The compact pack moves above the footer on small screens.
 
-Run `node scripts/check-ride-coupon.mjs` for URL mapping checks, and evaluate
-`scripts/probe-ride-coupon.js` on the homepage for foreground viewport geometry,
-five original cards, no clipping box, focus and reset behavior.
-`scripts/probe-ride-coupon-entrance.js` checks the first visible pose, screen-edge
-bleed and continued motion before the entrance settles.
+`pnpm verify` checks the runtime declarations, URL mapping and tear end paths.
+`pnpm verify:browser` checks the embedded reveal, full viewport geometry, focus
+and reset. It also exercises a standalone pointer tear and replay. Evaluate
+`scripts/probe-ride-coupon-entrance.js` on the homepage to check the first visible
+pose, screen-edge bleed and continued motion before the entrance settles.
