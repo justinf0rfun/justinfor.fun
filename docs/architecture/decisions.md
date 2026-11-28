@@ -509,7 +509,9 @@ When the surface itself initially has focus, the scope explicitly
 enters at the first or last tab stop for consistent keyboard entry.
 The email Send button owns its temporary removal from sequential focus
 while preparing the receipt. Inspired retains prevent-scroll focus.
-Both Inspired and Chat let native dialogs take Escape priority.
+WebKit's Option+Tab follows native link traversal within the panel and
+wraps at the same boundaries as Tab. Inspired, Chat and Moments let
+native dialogs take keyboard priority.
 
 Moments includes an external Dock trigger in its focus order and directs
 focus there during transitions. Article Share retains local boundary

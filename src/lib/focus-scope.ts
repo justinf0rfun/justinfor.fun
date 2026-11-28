@@ -27,7 +27,7 @@ const tabStopSelector = "a[href], button, input, select, textarea, summary, [tab
 
 export function trapTabFocus(event: KeyboardEvent, scope: HTMLElement, focusOptions?: FocusOptions) {
   const document = scope.ownerDocument;
-  if (event.key !== "Tab" || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey ||
+  if (event.key !== "Tab" || event.defaultPrevented || event.ctrlKey || event.metaKey ||
       hasNativeModal(document)) return;
   if (!isFocusSurfaceVisible(scope) || scope.closest('[inert], [aria-hidden="true"]')) return;
 

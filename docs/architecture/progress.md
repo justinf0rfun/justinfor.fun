@@ -389,6 +389,9 @@ entry, forward and reverse boundaries, and focus return.
   while the Radio dialog stayed open. It also found that Tab from the
   newly focused Email sheet skipped Close. The exact sequences passed
   after the fix in both WebKit and Chromium on the isolated dev server.
+- Follow-up probes verified Option+Tab at both Inspired boundaries in
+  WebKit and the real Radio dialog over desktop Moments in Chromium.
+  Those keys now stay with the active surface.
 - The build generated 27 pages, preserved all 41 active Vite files and
   reported zero type errors across 229 files. All 268 checks, Workerd
   smoke and the complete Chromium smoke passed on the local build.

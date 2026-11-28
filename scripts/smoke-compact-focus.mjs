@@ -2,17 +2,18 @@ import assert from "node:assert/strict";
 
 const waitFocus = (page, selector) => page.locator(`${selector}:focus`).waitFor({ state: "attached" });
 
-async function wrapFocus(page, first, last) {
+async function wrapFocus(page, first, last, modifier = "") {
   await page.locator(last).focus();
-  await page.keyboard.press("Tab");
+  await page.keyboard.press(`${modifier}Tab`);
   await waitFocus(page, first);
-  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press(`${modifier}Shift+Tab`);
   await waitFocus(page, last);
 }
 
 export async function verifyCompactFocus({ pageFor, visit }) {
   const mobile = await pageFor({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   try {
+    await mobile.clock.install();
     await visit(mobile, "/");
     await mobile.locator("[data-home-chat-trigger]:enabled").press("Enter");
     const chat = mobile.locator('#home-chat[data-open="true"][aria-modal="true"]');
@@ -23,6 +24,8 @@ export async function verifyCompactFocus({ pageFor, visit }) {
     const send = chat.locator(".home-chat-send");
     await wrapFocus(mobile, handle, voice);
 
+    // Keep each reply pending until its real keypress has been checked.
+    await mobile.clock.pauseAt(await mobile.evaluate(() => Date.now() + 5000));
     for (const key of ["Tab", "Shift+Tab"]) {
       await send.and(mobile.locator(":enabled")).press("Enter");
       await send.and(mobile.locator(":disabled")).waitFor({ state: "attached" });
@@ -32,8 +35,10 @@ export async function verifyCompactFocus({ pageFor, visit }) {
         focused: panel.contains(document.activeElement),
       }));
       assert.deepEqual(state, { replying: true, focused: true }, `${key} keeps focus in Chat during the reply`);
+      await mobile.clock.runFor(1000);
       await send.and(mobile.locator(":enabled")).waitFor({ state: "attached" });
     }
+    await mobile.clock.resume();
 
     await mobile.locator(voice).press("Enter");
     const returnToText = "#home-chat .home-chat-return";
@@ -63,15 +68,21 @@ export async function verifyCompactFocus({ pageFor, visit }) {
 
     const moments = `${details} [data-inspired-feature]:not([data-phone-only])`;
     const original = `${details} .inspired-links a`;
+    // macOS WebKit uses Option+Tab for native link traversal.
+    const macWebKit = process.platform === "darwin" && tablet.context().browser().browserType().name() === "webkit";
+    const tab = macWebKit ? "Alt+Tab" : "Tab";
     await tablet.locator(moments).focus();
-    await tablet.keyboard.press("Tab");
+    await tablet.keyboard.press(tab);
     await waitFocus(tablet, original);
-    await tablet.keyboard.press("Shift+Tab");
+    await tablet.keyboard.press(`Shift+${tab}`);
     await waitFocus(tablet, moments);
-    await wrapFocus(tablet, `${panel} .inspired-header button`, `${panel} [data-inspired-pick="segmented-navigation"]`);
+    const first = `${panel} .inspired-header button`;
+    const last = `${panel} [data-inspired-pick="segmented-navigation"]`;
+    await wrapFocus(tablet, first, last);
+    await wrapFocus(tablet, first, last, "Alt+");
     await tablet.keyboard.press("Escape");
     await waitFocus(tablet, trigger);
-    console.log("Compact Inspired: both boundary wraps and the disabled phone link is skipped");
+    console.log("Compact Inspired: Tab and Alt+Tab wrap in both directions and skip the disabled phone link");
   } finally {
     await tablet.context().close();
   }
