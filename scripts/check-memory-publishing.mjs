@@ -71,6 +71,61 @@ if (args[3] === process.env.MEMORY_FIXTURE_FAILURE) process.exit(19);
 }
 
 describe("Memory publishing CLI", { skip: process.platform === "win32" && "The fixture uses a POSIX Wrangler shim" }, () => {
+  for (const [name, invalid] of [
+    ["month zero", { month: "2026-00" }],
+    ["month beyond December", { month: "2026-13" }],
+    ["missing width", { width: undefined }],
+    ["text width", { width: "wide" }],
+    ["numeric text height", { height: "600" }],
+    ["fractional width", { width: 800.5 }],
+    ["zero height", { height: 0 }],
+    ["negative width", { width: -1 }],
+  ]) {
+    test(`invalid ${name} prevents the entire batch from publishing`, async t => {
+      const lab = await fixture(t, [photo("first"), { ...photo("invalid"), ...invalid }], ["first", "invalid"]);
+      for (const args of [["--dry-run"], []]) {
+        const result = lab.run(args);
+        assert.equal(result.status, 1, result.stderr);
+        assert.match(result.stderr, /Invalid metadata for photo: invalid/);
+        assert.doesNotMatch(result.stdout, /r2:\/\//);
+        assert.deepEqual(await lab.calls(), []);
+        assert.equal(await readFile(lab.manifest, "utf8"), lab.original);
+      }
+    });
+  }
+
+  for (const base of [
+    "", "not-a-url", "/relative", "file:///tmp/photos", "ftp://media.example.test",
+    "https://fixture:token@media.example.test/", "https://media.example.test/prefix?version=1",
+    "https://media.example.test/#photos", "https://media.example.test/?", "https://media.example.test/#",
+  ]) {
+    test(`invalid public base ${JSON.stringify(base)} prevents uploads and manifest staging`, async t => {
+      const lab = await fixture(t, [photo("local")], ["local"]);
+      for (const args of [["--dry-run"], []]) {
+        const result = lab.run(["--public-base-url", base, ...args]);
+        assert.equal(result.status, 1, result.stderr);
+        assert.match(result.stderr, /Invalid public base URL/);
+        assert.doesNotMatch(result.stdout, /r2:\/\//);
+        assert.deepEqual(await lab.calls(), []);
+        assert.equal(await readFile(lab.manifest, "utf8"), lab.original);
+        assert.deepEqual(await readdir(dirname(lab.manifest)), ["memories.json"]);
+      }
+    });
+  }
+
+  test("an HTTP local base preserves its port and path prefix", async t => {
+    const lab = await fixture(t, [{ ...photo("local"), month: "2026-12", objectKey: "memory/2026/12/local.jpg" }], ["local"]);
+    const options = ["--public-base-url", "http://127.0.0.1:8787/previews/"];
+    const planned = lab.run([...options, "--dry-run"]);
+    assert.equal(planned.status, 0, planned.stderr);
+    assert.deepEqual(await lab.calls(), []);
+    const result = lab.run(options);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal((await lab.calls()).length, 1);
+    const published = JSON.parse(await readFile(lab.manifest, "utf8"));
+    assert.equal(published[0].src, "http://127.0.0.1:8787/previews/memory/2026/12/local.jpg");
+  });
+
   test("a missing later file prevents any upload or dry-run plan output", async t => {
     const lab = await fixture(t, [photo("first"), photo("missing")], ["first"]);
     for (const args of [[], ["--dry-run"]]) {

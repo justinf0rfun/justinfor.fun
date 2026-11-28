@@ -17,6 +17,15 @@ const { values } = parseArgs({
   },
 });
 
+let baseUrl = values["public-base-url"];
+if (baseUrl !== undefined) {
+  const url = URL.canParse(baseUrl) ? new URL(baseUrl) : null;
+  if (!url || !["http:", "https:"].includes(url.protocol) || url.username || url.password || /[?#]/.test(url.href)) {
+    throw new Error("Invalid public base URL: use an absolute HTTP(S) URL without credentials, a query, or a fragment.");
+  }
+  baseUrl = url.href.replace(/\/$/, "");
+}
+
 const manifestPath = resolve("src/data/memories.json");
 const sourceDir = resolve(values["source-dir"]);
 const originalManifest = await readFile(manifestPath, "utf8");
@@ -29,7 +38,9 @@ for (const photo of photos) {
   if (!photo.objectKey || objectKeys.has(photo.objectKey)) {
     throw new Error(`Invalid or duplicate R2 object key: ${photo.objectKey}`);
   }
-  if (!/^\d{4}-\d{2}$/.test(photo.month) || photo.width <= 0 || photo.height <= 0) {
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(photo.month) ||
+      !Number.isInteger(photo.width) || photo.width <= 0 ||
+      !Number.isInteger(photo.height) || photo.height <= 0) {
     throw new Error(`Invalid metadata for photo: ${photo.id}`);
   }
   ids.add(photo.id);
@@ -59,8 +70,7 @@ const wrangler = resolve(
   "node_modules/.bin",
   process.platform === "win32" ? "wrangler.cmd" : "wrangler",
 );
-const baseUrl = values["public-base-url"]?.replace(/\/$/, "");
-const temporary = values["public-base-url"] && !values["dry-run"] && plan.size
+const temporary = baseUrl && !values["dry-run"] && plan.size
   ? await mkdtemp(join(dirname(manifestPath), ".memories-"))
   : null;
 const replacement = temporary && join(temporary, "memories.json");
