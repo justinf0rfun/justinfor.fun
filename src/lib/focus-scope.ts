@@ -42,7 +42,7 @@ export function trapTabFocus(event: KeyboardEvent, scope: HTMLElement, focusOpti
 
   const active = document.activeElement;
   const boundary = event.shiftKey ? first : last;
-  if (active !== boundary && scope.contains(active)) {
+  if (active !== scope && active !== boundary && scope.contains(active)) {
     if (stops.some(element => element === active)) return;
     // A programmatically focused heading can still advance in document order.
     const direction = event.shiftKey ? Node.DOCUMENT_POSITION_PRECEDING : Node.DOCUMENT_POSITION_FOLLOWING;

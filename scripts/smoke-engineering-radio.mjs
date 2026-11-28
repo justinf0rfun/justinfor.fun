@@ -87,11 +87,20 @@ export async function verifyEngineeringRadio({ pageFor, visit, origin }) {
 
     markup = "";
     await visit(page, "/");
+    const chatTrigger = page.locator("[data-home-chat-trigger]:enabled");
+    const chat = page.locator('#home-chat[data-open="true"][aria-modal="false"]');
+    await chatTrigger.press("Enter");
+    await chat.waitFor({ state: "visible" });
     await trigger.press("Enter");
     await tuned.waitFor({ state: "visible" });
     assert.equal(await status.textContent(), "No signal");
     await radio.getByText("Articles are temporarily unavailable.").waitFor({ state: "visible" });
     assert.equal(await dial.isVisible(), false);
+    await page.keyboard.press("Escape");
+    await page.locator('[data-engineering-open][aria-expanded="false"]:focus').waitFor({ state: "visible" });
+    assert.equal(await chat.isVisible(), true, "Escape closes the native Radio dialog before desktop Chat");
+    await page.keyboard.press("Escape");
+    await chat.waitFor({ state: "detached" });
     assert.deepEqual(errors, []);
     console.log("Engineering Radio: Dock connection, guide and archive, dial and command tuning, no-signal fallback");
   } finally {

@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useReducer, useRef, useState, type PointerE
 import { createPortal } from "react-dom";
 import { animate, AnimatePresence, LayoutGroup, motion, useReducedMotion } from "motion/react";
 import { lockDocumentScroll, lockInert } from "../lib/document-locks";
-import { isFocusSurfaceVisible, trapTabFocus } from "../lib/focus-scope";
+import { hasNativeModal, isFocusSurfaceVisible, trapTabFocus } from "../lib/focus-scope";
 import { chatReducer, FOLLOW_UPS, initialChatState } from "../lib/home-chat";
 import { mountSayHiGuide } from "../scripts/say-hi-guide";
 import "./HomeChat.css";
@@ -151,6 +151,7 @@ export default function HomeChat() {
       const panel = panelRef.current;
       if (event.defaultPrevented || !panel || !isFocusSurfaceVisible(panel)) return;
       if (event.key === "Escape") {
+        if (hasNativeModal(panel.ownerDocument)) return;
         event.preventDefault();
         if (mode === "voice") dispatch({ type: "voice-exit" });
         else { dispatch({ type: "close" }); triggerRef.current?.focus({ preventScroll: true }); }
