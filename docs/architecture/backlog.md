@@ -4,10 +4,10 @@
 
 | Priority | Observed problem | Candidate and acceptance evidence |
 | --- | --- | --- |
-| Medium | Build reports large client chunks. Static analysis found high-cost Three and vendor renderer chunks behind dynamic imports. The Holo iframe starts about 181 KiB gzip of artwork and runtime on Home. | Measure cold browser request timing and preserve artwork provenance. Prototype splitting compact Holo art from interaction-only reveal assets. Check the entrance, early tear, first revealed frame and reset before changing loading behavior. |
+| Medium | Build reports large client chunks. Static analysis found high-cost Three and vendor renderer chunks behind dynamic imports. Holo's extracted WebP bodies would total 161,318 bytes compared with 161,263 bytes for the existing gzipped art script. | Keep first-reveal measurements when evaluating a split. The completed tear used all five reveal characters and reused the same decoded assets on reset. |
 | Medium | Hidden Uses and Finds hydration has about 17 KiB of uniquely deferrable gzip code. Installed Astro import and renderer-completion signals do not guarantee feature readiness. | Profile main-thread cost before introducing an intent-based loader. A complete migration must preserve SSR art, wait for actual Uses/Finds initialization, handle a failed or superseded opening, and preserve standalone navigation. |
 | Medium | Music's compact and full racks share the same artwork. Both near-record loading and native lazy guards missed visible covers when bandwidth was limited before first use. | Compare prewarming and cold-open readiness policies before revisiting load timing. Preserve first-fast-scroll coverage and the existing motion-artwork handoff. |
-| Medium | A WebKit loopback probe intermittently reported an Alfred model request error during immediate Home-to-Thoughts navigation. The native route and Home link completed. Twelve isolated controls, including canceled navigation and a broken response body, did not reproduce the error. | Capture document errors, rejection events and request timing together during an affected full-page run before changing the renderer or fetch policy. |
+| Medium | A WebKit loopback probe intermittently reported an Alfred model request error during immediate Home-to-Thoughts navigation. The exact message also appears when the Inspector deliberately blocks the request. Full-page controlled failure and navigation runs reached the expected state without a window error or unhandled rejection. | Capture request-failure classification, document errors and timing in any recurrence. Keep the browser assertions strict. |
 
 ## Decisions requiring confirmation
 
@@ -24,8 +24,14 @@
   stable source files and a single upload command per worktree. On failure,
   already-uploaded objects may remain and the manifest stays unchanged.
 - Deferring Holo's reveal artwork may affect the first tear when assets
-  are still loading. Preserve the current entrance and first reveal
-  until its loading policy is decided.
+  are still loading. The completed reveal had all 25 card image parts
+  ready at insertion about 92 ms after release. The five rigs contribute
+  about 135 KB. A cold reveal would need earlier prewarming or an explicit
+  loading policy. The early-entrance probe was inconclusive.
+- Holo's classic script declares `start()` for both tear feedback and the
+  entrance bootstrap. The latter shadows the former. Restoring the original
+  feedback changes the visible tear, so characterize dragging, release,
+  audio and the early entrance before deciding the interaction change.
 - Memory's three overlay-exclusive photos are visible immediately in both
   tested viewports. One is in the center row at the center of the wall.
   Deferral under a cold, slow request needs a readiness wait or a first-frame

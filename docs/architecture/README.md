@@ -50,6 +50,7 @@ helpers. `pnpm verify` runs it with the other source and built-output checks.
 | Routes and shared chrome | `src/pages`, `src/layouts/Layout.astro`, `ParentLink.astro`, `astro.config.mjs` | Standalone pages have explicit parents and use the configured site for absolute route metadata. Overlays use their close hooks. Keep direct URLs, legacy writing redirects and browser history semantics. |
 | Collections | `src/data/collections.ts`, `Folder.astro`, feature showcase controllers | Each card declares its kind and each collection its layout. Folder selects a single active layout and hands off cloned flights through the same source contract. Uses and Memory carry original elements through their existing sequences. Music and Books have feature-specific motion. |
 | Book jacket images | `BookJacket.astro`, `book-jacket.ts`, `books-shelf.ts` | The jacket installs load and error handling. A shared reveal operation applies decoded art and clears the fallback lettering. The shelf owns prioritization and detail insertion. |
+| Homepage tool strip | `src/data/agent-tools.ts`, `AgentTools.tsx`, `tumble-wall-controller.ts` | The homepage orders its curated selection and projects shared tools from Uses. AgentTools owns bot rotation and motion policy. The controller owns the Matter world, frame loop and gestures. The React wrapper owns markup and its mount lifecycle. |
 | Writing | `src/content/writing`, `getPublishedThoughts`, `ArticleLayout`, `article-sharing.ts` | Drafts stay unpublished. Homepage announcement and lists use newest-first publication order. The Thoughts folder pins one published article and projects its title and description from Markdown. Article routes, canonical URLs, note markup and Markdown export retain their contracts. |
 | Catalogs and images | `src/data`, `src/content.config.ts`, `scripts/publish-memory.mjs` | Catalog IDs and ordering feed visual transitions and direct routes. Memory records bind dimensions and month to local or published image URLs. Dry-run and upload share one local export plan. The publisher replaces the manifest after the complete R2 batch and updates only the records uploaded. |
 | Engineering Radio | `engineering-blogs.mjs`, `engineering-feed.js`, `engineering-radio.ts` | Source order defines channel IDs. The Worker serves the JSON endpoint and injects the feed into the prerendered homepage. The client owns the selected channel, command prompt, archive order and animation state. |
@@ -63,7 +64,7 @@ helpers. `pnpm verify` runs it with the other source and built-output checks.
 | State | Current owner | Crossing point |
 | --- | --- | --- |
 | Document appearance | `document-theme.js` emitted by `Layout.astro`; `theme-dial.ts` owns the control and reveal | The shared owner reads and writes `home-theme` in local storage and applies `data-home-mode` and `data-home-theme`. Home, Uses and Music follow the system when selected. Books snapshots the effective color at load. |
-| Home collection navigation | `Folder.astro`, feature controllers and the Music page controller | Homepage anchors share a plain-click gate for same-document navigation. Folder reconciles the latest history location after a return flight. Music owns interruptible rack motion and same-URL record history. Direct pages use explicit parent links. |
+| Home collection navigation | `Folder.astro`, feature controllers and the Music page controller | Homepage anchors share the same plain-click gate as other module-loaded anchor handlers. Folder reconciles the latest history location after a return flight. Music owns interruptible rack motion and same-URL record history. Direct pages use explicit parent links. |
 | Collection coverage | Six feature showcase roots, Dock and ride coupon | `data-collection-overlay` identifies the homepage overlays. Their `aria-hidden` state determines when the Dock and ride coupon are covered. |
 | Chat, Moments and email | Feature components and pure behavior modules where they exist | Feature events coordinate the Dock and other surfaces. Each feature owns its interaction phase, focus and release timing. |
 | Shared document interaction locks | `src/lib/document-locks.ts` | Folder, Music, mobile Chat, Moments and the email composer hold root scroll or background inert locks. The first owner captures the baseline and the last owner restores it. Native dialogs keep their browser modality and CSS scroll rules. |
@@ -71,3 +72,20 @@ helpers. `pnpm verify` runs it with the other source and built-output checks.
 | Shelf media loading | `UsesGrid.astro`, `UsesShelf.tsx` | The closed Uses overlay hides its lazy images by layout while leaving the four eager flight targets in place. Native lazy loading resumes when the overlay opens. The standalone shelf uses the regular image policy. |
 | Audio playback and feedback | `music-preview.ts`, return, wake and step sound modules | Visibility, media events and gesture unlocks have feature-specific timing. Reuse each sound module's public behavior. |
 | Remote feed snapshots | Worker and per-feed loaders | Cloudflare KV and request-life-cycle continuations. No remote feed credentials belong in islands or prerendered HTML. |
+
+## Runtime and tooling inventory
+
+| Approach | Responsibility | Verification and rationale |
+| --- | --- | --- |
+| Astro static pages and React islands | Page markup, explicit navigation, and interactive component state | Build checks cover generated routes and markup. The browser gate runs hydrated interactions from the built output. |
+| Motion and native animations | Interruptible springs for folders, records, cards and sheets. Native dialogs, CSS transitions and View Transitions own their browser lifecycles. | Controller and browser checks cover handoff, focus and history. Lifecycle differences are recorded in the [decisions](decisions.md). |
+| GSAP | Signature path drawing and the Say hi scroll guide | These two sequences own their DrawSVG and scrolling timing. Their adapters remain local. |
+| Matter.js | Tool wall physics, containment and gestures | The wall controller exposes the interaction and lifetime interface to React. Tests run the real engine and controller. |
+| Three and adapted renderer code | Visible Dock and Moments characters, Devin bots and the interactive sticker | Each renderer manages its assets and context. Provenance lives with [Dots](../../src/lib/dots/SOURCES.md) and [Devin Bots](../../src/lib/devin-bots/SOURCES.md). |
+| Holo iframe | Native tear, reveal, audio, reset and host pause handshake | A local cold trace and complete tear established the first-reveal asset contract. The [source record](../../public/holo/SOURCE.md) documents provenance. |
+| Cloudflare assets, Worker, KV and R2 | Static serving, feed APIs, request caches and the Memory publication boundary | Local Workerd checks test both cache strategies and Cron. Publishing fixtures verify preflight and manifest replacement. |
+| Verification commands and hosted workflow | Type, source boundary, built output, Worker and browser checks | The workflow invokes the local gates. Hosted results and production bindings are separate evidence. |
+
+The [progress record](progress.md) tracks removed parallel paths and verified
+behavior. The [backlog](backlog.md) lists observed gaps and release or
+interaction decisions that still need evidence.

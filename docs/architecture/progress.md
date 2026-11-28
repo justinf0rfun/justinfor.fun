@@ -265,3 +265,40 @@ this round's measurements.
 
 The loading and engine experiments were local. Neither production
 transfer nor a physical iOS device was measured.
+
+## Round 9 · Type coverage, controller boundaries and tool ownership
+
+| Commit | Completed change |
+| --- | --- |
+| `3d2ccdd` | Scope browser smoke routing to requests outside the preview origin. |
+| `f590833` | Run article actions, AI app links and reading capsule checks against their production modules. |
+| `93b9ec3` | Share the plain anchor activation rule across module-loaded navigation. |
+| `0aad8a0` | Project the homepage tool selection from Uses, with explicit homepage-only choices. |
+| `122e191` | Move Tumble Wall physics behind the existing controller interface and test the shipped controller directly. |
+| `950f6cd` | Use the supported Astro checker as the single Astro and TypeScript gate. |
+
+- The 14 fixed tool links preserved their order, labels, URLs and images.
+  Chromium verified that all 20 tools landed, a keyboard nudge moved the
+  selected icon, a drag released without navigation, and mobile Chat
+  paused physics. Reduced-motion geometry and keyboard behavior passed.
+- Node exercised 26 production article controller tests. The former
+  nonprimary-click capsule path failed a negative control. The Tumble
+  controller body and the React rendering suffix match the baseline.
+- The earlier TypeScript CLI missed errors in Astro frontmatter,
+  component props and processed scripts. The new fixture requires four
+  compiler failures, including ordinary TypeScript, and then verifies
+  their corrected versions. The 224-file project diagnostic returned
+  zero errors.
+- Warm verification built 27 pages, preserved all 41 active Vite files and
+  passed 262 checks. A clean snapshot installed the exact lockfile offline
+  and passed the same checks plus local Workerd and Chromium smoke. A reused local install had two stale
+  dependency links, repaired in the isolated worktree's ignored
+  `node_modules` while preserving the active cache.
+- A 21-case full-page WebKit control isolated the Alfred error text to a
+  deliberate Inspector denial. Native navigations and controlled
+  response failures reached their expected states. The intermittent
+  original trigger remains in the backlog.
+- The completed Holo reveal used all five characters immediately. Its
+  existing compressed art payload is marginally smaller than the sum of
+  the extracted image bodies. The early-entrance tear and reveal preload
+  policy stay in the backlog.

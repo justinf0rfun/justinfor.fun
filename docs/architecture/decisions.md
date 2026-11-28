@@ -360,3 +360,64 @@ metadata, and fully decoded pixels match all 21 originals in Pillow
 and Chromium. The files total 5,823,851 bytes, saving 147,567 bytes.
 Progressive scans saved more in a temporary probe and have a different
 partial-render sequence. The sequential form keeps that sequence.
+
+## 25 · Reuse the native anchor activation rule
+
+Module-loaded handlers for Books, Memory, Thoughts, AI app links, reading
+chapters and parent return navigation now use the same primary-click
+predicate as the homepage collection anchors. Each owner still decides
+whether to intercept the plain activation and what motion or fallback to
+run. The inline Books hinge keeps its early navigation check in the
+document head.
+
+The AI app links, article actions and reading capsule tests now import
+their production modules directly. Fixture globals restore their original
+descriptors after each test. Only the Motion import in the two animation
+fixtures is replaced to observe animation arguments and intermediate state.
+A negative control confirmed the reading capsule test rejects an
+intercepted nonprimary click.
+
+## 26 · Separate the tool catalog, React wrapper and physics owner
+
+The homepage owns the selection and order of 14 fixed tool records.
+Shared tools receive their metadata from Uses. The ChatGPT artwork and
+Claude chat link are explicit homepage choices. The six Devin slots keep
+their separate rotation owner. A fixture verifies the relationship when
+Uses metadata changes, an unrelated tool is added, or a referenced tool
+is removed.
+
+The existing Tumble Wall controller owns its Matter world and browser
+resources behind the same mount, sync, interaction and teardown interface.
+The React wrapper retains its public props, markup and effect order.
+Physics tests import that controller directly with scoped browser
+primitives in place of a source slice delimited by comments.
+
+## 27 · Type-check Astro and TypeScript through one supported gate
+
+The verification command checks the Astro project after the production
+build has generated its types. It explicitly loads the checker because
+Astro's CLI can exit successfully when its optional checker is absent.
+The previous TypeScript CLI invocation covered TS and TSX. The Astro
+checker also checks component frontmatter, processed browser scripts and
+template props.
+
+The checker uses the TypeScript 6 compiler API it supports. The previous
+TypeScript 7 package lacks that programmatic API. Both checker and
+compiler are pinned as development dependencies. A fixture checks four
+failures and their corrected counterparts, including ordinary TypeScript.
+The local fixes handle an Astro-provided named slot and nullable Folder
+and blink state. [Astro check command](https://docs.astro.build/en/reference/cli-reference/#astro-check)
+
+## 28 · Distinguish browser diagnostics from application failures
+
+Full-page WebKit controls tested native navigation while the Alfred model
+was in flight, an upstream status failure and an interrupted response.
+The exact access-control message appeared in the forced Inspector-denial
+control, with a failed request and empty-stack Playwright page error.
+Window error and unhandled-rejection listeners stayed quiet; the loader
+kept the poster. The initial intermittent trigger is unresolved in the
+full-page case.
+
+The browser smoke now routes only URLs outside the preview origin. Local
+assets follow the browser's normal request path. Page-error assertions
+still run without filtering.
