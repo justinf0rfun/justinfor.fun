@@ -302,3 +302,39 @@ transfer nor a physical iOS device was measured.
   existing compressed art payload is marginally smaller than the sum of
   the extracted image bodies. The early-entrance tear and reveal preload
   policy stay in the backlog.
+
+## Round 10 · Collection contracts, history and feed boundaries
+
+| Commit | Completed change |
+| --- | --- |
+| `3db5518` | Share collection display metadata across folders, overlays and standalone pages. |
+| `a4bd354` | Reuse one public contact address for the Dock and Chat replies. |
+| `15a62a7` | Select the newest RSS entry per normalized link in each source and the merged guide. |
+| `0e3f599` | Encode Memory object keys consistently at the upload and public URL boundaries. |
+| `34f31fb` | Verify real Holo host messages, native dialog activation, focus and paused coverage in Chromium. |
+| `6fb4290` | Gate each pending Home Back request in Folder and Music. |
+
+- A temporary static build compared two shared Astro dispatch designs.
+  Both made direct Thoughts load about 65 KB of extra assets. The
+  retained metadata migration matched all six direct route titles,
+  stage headings, overlay order and baseline CSS bytes. A Thoughts
+  article also matched.
+- The RSS test failed against the old source reader and passed when
+  the newest normalized link won at both read and merge. Workerd
+  validated the bundled worker.
+- The Memory dry-run still finds eight already-published photos.
+  Tests on the actual pinned Wrangler transport through a loopback
+  service round-tripped space, hash, percent, Unicode and nested keys.
+  Dot path segments fail before upload.
+- Chromium verified Holo's source identity check with a same-origin
+  forged release, plus real child release, pause/resume and focus.
+  Trusted double-clicks on Projects and Music previously traversed
+  through Home into a real prior document. The regression now observes
+  one traversal and verifies the exact Home history state.
+- The final warm build generated 27 pages, preserved 41 active Vite
+  files, reported zero errors across 226 files, and passed 268 checks.
+  The architecture check covered 197 source files. Local Workerd and
+  the complete Chromium browser verification passed.
+
+The separate keyboard focus issue and media readiness choices remain
+in the [backlog](backlog.md).

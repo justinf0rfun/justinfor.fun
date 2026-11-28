@@ -421,3 +421,57 @@ full-page case.
 The browser smoke now routes only URLs outside the preview origin. Local
 assets follow the browser's normal request path. Page-error assertions
 still run without filtering.
+
+## 29 · Keep collection metadata shared and route imports local
+
+The catalog owns each collection's title, slug and shared teaser text.
+Visible headings use that data in folders, overlays and direct pages.
+Showcases derive their own count variants from the relevant catalog.
+
+Two experiments shared the Astro component dispatcher between Home
+and standalone collection pages. Static and deferred imports both
+attached other collections' CSS to direct Thoughts. The direct page
+grew from 60,792 bytes of referenced assets to 128,300 and 125,901
+bytes respectively. The retained catalog projection keeps the static
+route imports and CSS boundaries. The final build matched the baseline
+headings, document titles, stage markers and CSS bytes on Home, all
+six collections and a Thoughts article.
+
+## 30 · Keep one Back request pending per active return owner
+
+Folder and Music issue the Home Back request through the same gate.
+Each surface owns its gate and resets it on popstate. Folder verifies
+the active entry belongs to its collection before requesting Back.
+Repeated activation while a return is pending leaves the previous
+document's history entry intact. Music still owns its separate album
+selection and same-URL history behavior.
+
+The browser regression uses real prior and Home documents and a trusted
+double-click on the overlay's Home control. Both Projects and Music
+previously consumed the prior document on the second activation. Both
+now perform one traversal and preserve the Home entry and its unrelated
+history data.
+
+## 31 · Define RSS and Memory URL boundaries at their owners
+
+The RSS source reader and the station guide merge select the same newest
+record per normalized link. An out-of-order duplicate fixture exposed the
+source reader's earlier first-record choice. Both paths share one
+date-sort and deduplication rule.
+
+The Memory publisher preserves raw keys and local filenames in its
+upload plan. One slash-preserving encoded key serves the Wrangler URL
+and the resulting public URL. Dot path segments fail preflight because
+the URL parser normalizes them. Recorded fixtures cover reserved and
+Unicode characters, nested paths and the previous URL-safe output.
+[Cloudflare R2 upload API](https://developers.cloudflare.com/api/resources/r2/subresources/buckets/subresources/objects/methods/upload/)
+
+## 32 · Verify the iframe boundary on the actual Holo host
+
+A loopback child adapter exercises the shipped parent controller and
+native dialog in Chromium. A valid release from a different same-origin
+window is ignored. Release from the child opens the dialog, Escape
+returns focus to the original iframe, and covered release stays compact.
+The fixture checks pause and resume plus a single startup. The existing
+manual geometry and artwork probe uses the valid release payload, so
+its forged message actually reaches the source identity check.
