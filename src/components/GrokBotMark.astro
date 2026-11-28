@@ -229,10 +229,11 @@ import { GROK_EXPRESSIONS, GROK_HEAD_PATH } from "../data/grok-bot";
         setExpression(pool[expressionIndex]);
         nextExpressionAt = now + randomBetween(...EXPRESSION_CADENCE[state]);
       }
-      if (now >= nextBlinkAt) {
+      const blinkCadence = BLINK_CADENCE[state];
+      if (blinkCadence && now >= nextBlinkAt) {
         blinkStartedAt = now;
         blinkEye = Math.random() < 0.5 ? 0 : 1;
-        nextBlinkAt = now + randomBetween(...BLINK_CADENCE[state]);
+        nextBlinkAt = now + randomBetween(...blinkCadence);
       }
       if (state !== "waking" && now >= nextGazeAt) updateGaze(now);
       if (now >= nextCuriousPopAt) {

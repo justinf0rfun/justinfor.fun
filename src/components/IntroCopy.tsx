@@ -76,7 +76,8 @@ function Token({ choices, index, onClick, label }: { choices: readonly Choice[];
   </motion.button>;
 }
 
-export default function IntroCopy({ location }: { location: ReactNode }) {
+// Astro supplies location through a named slot, outside JSX prop checking.
+export default function IntroCopy({ location }: { location?: ReactNode }) {
   const [indices, setIndices] = useState([0, 0, 0, 0]);
   const [visible, setVisible] = useState(true);
   const [loading, setLoading] = useState(false);

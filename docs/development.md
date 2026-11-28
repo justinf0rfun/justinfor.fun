@@ -17,7 +17,7 @@ Run the repository checks from a fresh checkout or during development:
 pnpm verify
 ```
 
-This checks Vite cache isolation, builds the site once, typechecks, and runs the `scripts/check-*.mjs` checks under Node's test runner. The checks that read `dist/` start after the build finishes. If the development optimizer has already run, verification also checks that the build preserved every existing cached development JavaScript file.
+This checks Vite cache isolation, builds the site once, runs `astro check` against the generated types, and runs the `scripts/check-*.mjs` checks under Node's test runner. The pinned Astro checker and TypeScript version cover both `.astro` and standalone TypeScript source. If the development optimizer has already run, verification also checks that the build preserved every existing cached development JavaScript file.
 
 Run `pnpm verify:worker` to check the Worker API and homepage response in local Workerd. This command needs permission to bind a loopback socket. It uses an in-memory KV namespace and fixture upstream responses.
 

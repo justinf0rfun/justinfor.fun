@@ -63,7 +63,7 @@ pnpm exec astro dev --background
 
 The site runs at `localhost:4321`.
 
-Run `pnpm verify` for a fresh build, TypeScript verification, and the repository checks. See the [development and verification guide](docs/development.md).
+Run `pnpm verify` for a fresh build, Astro and TypeScript diagnostics, and the repository checks. See the [development and verification guide](docs/development.md).
 
 ## Make It Yours
 
