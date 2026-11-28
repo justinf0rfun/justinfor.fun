@@ -747,4 +747,7 @@ function start() {
   started = true; last = performance.now(); measure(); enter();
   if (!hostPaused && !document.hidden) frameId = requestAnimationFrame(frame);
 }
-if (parent === window) start(); else notify('loaded');
+if (parent === window) {
+  window.holoPack.full();
+  start();
+} else notify('loaded');

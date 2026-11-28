@@ -4,6 +4,7 @@ import { preview } from "astro";
 import { chromium } from "playwright";
 import { verifyCompactFocus } from "./smoke-compact-focus.mjs";
 import { verifyEngineeringRadio } from "./smoke-engineering-radio.mjs";
+import { verifyHoloRuntime } from "./smoke-holo-runtime.mjs";
 
 const args = process.argv.slice(2);
 if (args[0] === "--") args.shift();
@@ -229,6 +230,7 @@ const collections = [
 try {
   browser = await chromium.launch();
   await verifyRideCouponHost();
+  await verifyHoloRuntime({ pageFor, visit });
   const desktop = await pageFor({ viewport: { width: 1366, height: 900 }, reducedMotion: "no-preference" });
   const desktopErrors = [];
   const desktopRequests = new Set();
