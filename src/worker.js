@@ -34,11 +34,16 @@ export default {
     if (request.method === "GET" && url.pathname === "/") {
       const page = await env.ASSETS.fetch(new Request(request.url));
       if (!page.ok || !page.headers.get("Content-Type")?.includes("text/html")) return page;
-      const articles = loadEngineeringArticles(env.CONTRIBUTIONS, context);
+      const feedMarkup = loadEngineeringArticles(env.CONTRIBUTIONS, context)
+        .then(renderEngineeringArticles)
+        .catch((error) => {
+          console.warn("Unable to render the homepage engineering feed", error);
+          return "";
+        });
       const transformed = new HTMLRewriter().on("[data-engineering-items]", {
         async element(element) {
-          const items = await articles;
-          if (items.length) element.setInnerContent(renderEngineeringArticles(items), { html: true });
+          const markup = await feedMarkup;
+          if (markup) element.setInnerContent(markup, { html: true });
         },
       }).transform(page);
       const headers = new Headers(transformed.headers);

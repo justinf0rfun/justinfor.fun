@@ -87,7 +87,32 @@ export async function readEngineeringSource(source, fetchFeed = fetch, now = Dat
   return articles.sort((a, b) => b.date.localeCompare(a.date)).slice(0, ARTICLES_PER_SOURCE);
 }
 
-export function mergeEngineeringArticles(snapshot, now = Date.now()) {
+function isCachedArticle(article, sourceName, now) {
+  if (article?.source !== sourceName || typeof article.title !== "string" || !article.title.trim()) return false;
+  if (typeof article.link !== "string" || !/^https?:\/\//i.test(article.link) || !URL.canParse(article.link)) return false;
+  if (typeof article.date !== "string" || (article.summary !== undefined && typeof article.summary !== "string")) return false;
+  const timestamp = Date.parse(article.date);
+  return timestamp <= now && new Date(timestamp).toISOString() === article.date;
+}
+
+function validateSnapshot(raw, now) {
+  const snapshot = {};
+  for (const { id, name } of engineeringSources) {
+    const entry = raw?.[id];
+    if (!entry) continue;
+    const { fetchedAt, checkedAt } = entry;
+    if (!Number.isFinite(fetchedAt) || !Number.isFinite(checkedAt) ||
+        fetchedAt < 0 || fetchedAt > checkedAt || checkedAt > now || !Array.isArray(entry.articles)) continue;
+
+    const articles = entry.articles.filter((article) => isCachedArticle(article, name, now)).slice(0, ARTICLES_PER_SOURCE);
+    // A failed read records only its retry time. A successful read always contains articles.
+    if ((fetchedAt > 0) !== (articles.length > 0)) continue;
+    snapshot[id] = { fetchedAt, checkedAt, articles };
+  }
+  return snapshot;
+}
+
+function mergeEngineeringArticles(snapshot, now) {
   const seen = new Set();
   return engineeringSources.map(({ id }) => snapshot[id])
     .filter((entry) => entry && now - entry.fetchedAt < RETAIN)
@@ -124,13 +149,14 @@ function refreshSources(snapshot, due, cache, now, reader) {
 }
 
 export async function loadEngineeringArticles(cache, context) {
-  let snapshot = {};
+  let cached;
   try {
-    snapshot = (await cache.get(CACHE_KEY, "json")) ?? {};
+    cached = await cache.get(CACHE_KEY, "json");
   } catch (error) {
     console.warn("Unable to read the engineering feed cache", error);
   }
   const now = Date.now();
+  const snapshot = validateSnapshot(cached, now);
   const ready = mergeEngineeringArticles(snapshot, now);
   const due = engineeringSources.filter(({ id }) => !snapshot[id] || (
     now - snapshot[id].fetchedAt >= FRESH && now - snapshot[id].checkedAt >= RETRY

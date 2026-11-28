@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { loadEngineeringArticles, mergeEngineeringArticles, readEngineeringSource } from "../src/engineering-feed.js";
+import { loadEngineeringArticles, readEngineeringSource } from "../src/engineering-feed.js";
 import { engineeringSources, renderEngineeringArticles } from "../src/lib/engineering-blogs.mjs";
 
 const now = Date.parse("2026-11-26T00:00:00Z");
+const hour = 60 * 60 * 1000;
 const response = (xml) => async () => new Response(xml);
 const source = engineeringSources[3];
 
@@ -50,22 +51,25 @@ test("long feeds can finish before the archive body is downloaded", { timeout: 1
   assert.deepEqual(data.map(({ title }) => title), ["Post 0", "Post 1", "Post 2", "Post 3", "Post 4"]);
 });
 
-test("duplicate links use the newest article and expired or removed sources are omitted", () => {
+test("duplicate links use the newest article and expired or removed sources are omitted", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now });
   const article = { source: source.name, title: "New", link: "https://blog.cloudflare.com/newest", date: "2026-11-25T08:00:00.000Z" };
+  const failed = { fetchedAt: 0, checkedAt: now, articles: [] };
   const snapshot = {
-    cloudflare: { fetchedAt: now, articles: [article] },
-    github: { fetchedAt: now, articles: [{ ...article, title: "Duplicate", date: "2026-11-23T08:00:00.000Z" }] },
-    meta: { fetchedAt: now - 6 * 3600000, articles: [{ ...article, link: "https://blog.cloudflare.com/expired" }] },
-    linkedin: { fetchedAt: now, articles: [{ ...article, source: "LinkedIn Engineering", link: "https://www.linkedin.com/blog/engineering/example" }] },
+    ...Object.fromEntries(engineeringSources.map(({ id }) => [id, failed])),
+    cloudflare: { fetchedAt: now, checkedAt: now, articles: [article] },
+    github: { fetchedAt: now, checkedAt: now, articles: [{ ...article, source: "GitHub Blog", title: "Duplicate", date: "2026-11-23T08:00:00.000Z" }] },
+    meta: { fetchedAt: now - 6 * hour, checkedAt: now, articles: [{ ...article, source: "Meta Engineering", link: "https://engineering.fb.com/expired" }] },
+    linkedin: { fetchedAt: now, checkedAt: now, articles: [{ ...article, source: "LinkedIn Engineering", link: "https://www.linkedin.com/blog/engineering/example" }] },
   };
-  assert.deepEqual(mergeEngineeringArticles(snapshot, now), [article]);
+  assert.deepEqual(await loadEngineeringArticles({ get: async () => snapshot }, {}), [article]);
 });
 
 test("a failing source can keep its last successful results without refetching fresh sources", async (t) => {
   const now = Date.now();
   const article = { source: source.name, title: "Previously fetched", link: "https://blog.cloudflare.com/article", date: new Date(now - 1000).toISOString() };
-  const snapshot = Object.fromEntries(engineeringSources.map(({ id }) => [id, { fetchedAt: now, checkedAt: now, articles: [] }]));
-  const lastGood = now - 4 * 3600000;
+  const snapshot = Object.fromEntries(engineeringSources.map(({ id }) => [id, { fetchedAt: 0, checkedAt: now, articles: [] }]));
+  const lastGood = now - 4 * hour;
   snapshot.cloudflare = { fetchedAt: lastGood, checkedAt: lastGood, articles: [article] };
   snapshot.linkedin = { fetchedAt: now, checkedAt: now, articles: [{ ...article, source: "LinkedIn Engineering" }] };
   const fetch = t.mock.method(globalThis, "fetch", async () => new Response(null, { status: 503 }));
@@ -79,6 +83,71 @@ test("a failing source can keep its last successful results without refetching f
   assert.deepEqual(stored.cloudflare.articles, [article]);
   assert.equal(stored.cloudflare.fetchedAt, lastGood);
   assert.equal(stored.linkedin, undefined);
+});
+
+test("cached data is validated per source while valid articles remain available", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now });
+  const article = { source: source.name, title: "Cached", link: "https://blog.cloudflare.com/cached", date: new Date(now - 1000).toISOString() };
+  const failed = { fetchedAt: 0, checkedAt: now, articles: [] };
+  const fresh = { fetchedAt: now, checkedAt: now };
+  let snapshot = {
+    ...Object.fromEntries(engineeringSources.map(({ id }) => [id, failed])),
+    uber: { ...fresh, articles: "not an array" },
+    shopify: { ...fresh, articles: [{ ...article, source: "Shopify Engineering", link: "javascript:alert(1)" }] },
+    netflix: { ...fresh, checkedAt: "invalid", articles: [] },
+    cloudflare: { ...fresh, articles: [article, null, { ...article, source: "Wrong station" }, { ...article, date: undefined }] },
+  };
+  const cache = {
+    async get() { return snapshot; },
+    async put(key, value, options) {
+      assert.equal(key, "engineering-blogs:v2");
+      assert.deepEqual(options, { expirationTtl: 6 * hour / 1000 });
+      snapshot = JSON.parse(value);
+    },
+  };
+  const readers = [];
+  let pending;
+  const context = {
+    exports: { EngineeringSourceReader: {
+      async read(id) {
+        readers.push(id);
+        if (id === "netflix") throw new Error("Unavailable");
+        const feed = engineeringSources.find((feed) => feed.id === id);
+        return [{ ...article, source: feed.name, title: "Refreshed", link: new URL("/new", feed.url).href }];
+      },
+    } },
+    waitUntil(promise) { pending = promise; },
+  };
+  t.mock.method(console, "warn", () => {});
+  assert.deepEqual(await loadEngineeringArticles(cache, context), [article]);
+  await pending;
+  assert.deepEqual(readers, ["uber", "shopify", "netflix"]);
+  assert.deepEqual(snapshot.cloudflare.articles, [article]);
+  assert.deepEqual(snapshot.netflix, failed);
+  assert.equal((await loadEngineeringArticles(cache, context)).length, 3);
+  assert.equal(readers.length, 3);
+
+  t.mock.timers.tick(hour / 4);
+  await loadEngineeringArticles(cache, context);
+  await pending;
+  assert.deepEqual(readers.slice(3), ["netflix", "openai", "stripe", "github", "meta"]);
+});
+
+test("cold reads wait for refresh; a KV write failure still returns the articles", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now });
+  t.mock.method(console, "warn", () => {});
+  const article = { source: source.name, title: "First post", link: "https://blog.cloudflare.com/first", date: new Date(now - 1000).toISOString() };
+  const cache = {
+    async get() { throw new Error("KV read unavailable"); },
+    async put() { throw new Error("KV write unavailable"); },
+  };
+  const reader = {
+    async read(id) {
+      if (id === source.id) return [article];
+      throw new Error("Upstream unavailable");
+    },
+  };
+  assert.deepEqual(await loadEngineeringArticles(cache, { exports: { EngineeringSourceReader: reader } }), [article]);
 });
 
 test("rendered article titles and links are safely escaped", () => {
