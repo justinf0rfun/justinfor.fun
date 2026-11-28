@@ -101,9 +101,10 @@ export default function FindsCabinet() {
     drawerTransfer.current?.prepare(drawer, id, nextId);
     chooseDrawer(id, nextId); setDrawerRequest(value => value + 1);
   };
-  const open = (note: Find) => {
+  const open = (note: Find, destinationDrawer?: string) => {
     drawerTransfer.current?.finish();
-    if (!inDrawer(note, drawer)) chooseDrawer(note.topics[0], note.id);
+    const nextDrawer = destinationDrawer ?? (inDrawer(note, drawer) ? undefined : note.topics[0]);
+    if (nextDrawer !== undefined) chooseDrawer(nextDrawer, note.id);
     else move(notes.findIndex(item => item.id === note.id));
     setTrail(value => followFind(reading ? value : [], note.id)); setReading(true);
   };
@@ -121,7 +122,7 @@ export default function FindsCabinet() {
         from: { x: from.left + from.width / 2 - 152, y: from.top + from.height / 2 - 206.5, scale: from.width / 304 },
         to: { x: to.left + to.width / 2 - 152, y: to.top + Math.min(to.height / 2, 260) - 206.5, scale: Math.min(.9, (to.width - 32) / 304) } });
     }
-    open(note); chooseDrawer(nextDrawer, note.id);
+    open(note, nextDrawer);
   };
 
   useEffect(() => {
