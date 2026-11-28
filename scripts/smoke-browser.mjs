@@ -23,7 +23,7 @@ let browser;
 
 async function pageFor(options) {
   const context = await browser.newContext(options);
-  await context.route("**/*", route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+  await context.route(url => url.origin !== origin, route => route.abort());
   const page = await context.newPage();
   page.setDefaultTimeout(10000);
   return page;
