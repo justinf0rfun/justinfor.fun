@@ -109,6 +109,8 @@ test("a failed cache read can still return and store live contributions", async 
 
 test("invalid v1 snapshots become coalesced cold reads", async (t) => {
   for (const [name, invalid] of [
+    ["different account", { username: "other-account" }],
+    ["different casing from the configured login", { username: result.username.toUpperCase() }],
     ["unparseable timestamp", { updatedAt: "bad date" }],
     ["future timestamp", { updatedAt: new Date(now + day).toISOString() }],
     ["invalid count", { totalContributions: null }],

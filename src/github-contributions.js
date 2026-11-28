@@ -102,7 +102,9 @@ export const getContributions = async (env, context) => {
   }
   const cachedAt = typeof cached?.updatedAt === "string" ? Date.parse(cached.updatedAt) : NaN;
   const age = Date.now() - cachedAt;
-  if (typeof cached?.username !== "string" || !Number.isFinite(age) || age < 0 || !isContributionCalendar(cached)) {
+  // The cache writer stores the configured login verbatim, including case.
+  const matchesLogin = typeof cached?.username === "string" && cached.username === env.GITHUB_USERNAME;
+  if (!matchesLogin || !Number.isFinite(age) || age < 0 || !isContributionCalendar(cached)) {
     return (await refresh(env)).contributions;
   }
 
