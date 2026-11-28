@@ -234,6 +234,7 @@ const back = `M0,26 A26,26 0 0 1 26,0 L154,0 A26,26 0 0 1 180,26
   import { folderHover } from "../lib/folder-hover";
   import { isPlainLinkClick } from "../lib/link-click";
   import { lockDocumentScroll, lockInert } from "../lib/document-locks";
+  import { createHistoryBackRequest } from "../lib/history-back";
   import { createProjectsTransition } from "../scripts/projects-transition";
   import {
     createWritingTransition,
@@ -282,6 +283,7 @@ const back = `M0,26 A26,26 0 0 1 26,0 L154,0 A26,26 0 0 1 180,26
     c: Controller;
     base: { x: number; y: number }[];
     closing: boolean;
+    back: ReturnType<typeof createHistoryBackRequest>;
     layout: string;
     clone?: CloneFlight;
     releaseScroll: () => void;
@@ -592,6 +594,7 @@ const back = `M0,26 A26,26 0 0 1 26,0 L154,0 A26,26 0 0 1 180,26
       c,
       base: [],
       closing: false,
+      back: createHistoryBackRequest(),
       layout,
       clone: overlay.clone,
       releaseScroll: lockDocumentScroll(),
@@ -766,8 +769,9 @@ const back = `M0,26 A26,26 0 0 1 26,0 L154,0 A26,26 0 0 1 180,26
   /* Closing goes through history when we put an entry there, so the back
      button and the close button are the same path - popstate does the work. */
   const requestClose = () => {
-    if (history.state?.folder) history.back();
-    else closeStage();
+    if (!stage || stage.closing) return;
+    if (history.state?.folder === stage.slug) stage.back.request();
+    else void closeStage();
   };
 
   for (const [layout, { element }] of overlays) {
@@ -782,6 +786,7 @@ const back = `M0,26 A26,26 0 0 1 26,0 L154,0 A26,26 0 0 1 180,26
 
   const currentFolderSlug = () => location.pathname.replace(/^\/+|\/+$/g, "");
   addEventListener("popstate", async () => {
+    stage?.back.reset();
     if (stage?.closing) return;
     if (stage && currentFolderSlug() !== stage.slug) await closeStage();
     // Read the latest location after the return flight. A subsequent Back or

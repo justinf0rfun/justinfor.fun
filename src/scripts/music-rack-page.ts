@@ -2,6 +2,7 @@ import { mountRecordRack } from "./record-rack";
 import { mountMusicPreviews, pauseMusicPreviews } from "./music-preview";
 import { INITIAL_RECORD, clampRecord } from "../lib/record-rack";
 import { lockDocumentScroll, lockInert } from "../lib/document-locks";
+import { createHistoryBackRequest } from "../lib/history-back";
 import { isPlainLinkClick } from "../lib/link-click";
 
 export function mountMusicPage(page: HTMLElement) {
@@ -19,6 +20,7 @@ export function mountMusicPage(page: HTMLElement) {
   const title=page.querySelector<HTMLElement>("[data-record-current]")!,artist=page.querySelector<HTMLElement>("[data-record-artist-label]")!,count=page.querySelector<HTMLElement>("[data-record-count]")!;
   let open=!overlay,run=0,restore: (()=>void)|null=null,keyboard=false,mediaInRack=false;
   let returning=0,detailReturning=false;
+  const homeBack=createHistoryBackRequest();
   const swapMotionArtwork = () => {
     mini?.records.forEach((record,index)=>{
       const small=record.querySelector("video"),large=rack.records[index].querySelector("video");
@@ -91,7 +93,8 @@ export function mountMusicPage(page: HTMLElement) {
       detailReturning=true;
       if(history.state?.record)history.back();else setDetail(null);
     }else if(overlay) {
-      if(history.state?.folder==="music")history.back();else void hide();
+      if(!open)return;
+      if(history.state?.folder==="music")homeBack.request();else void hide();
     }else location.assign("/");
   };
 
@@ -109,6 +112,7 @@ export function mountMusicPage(page: HTMLElement) {
   page.querySelector("[data-record-open]")?.addEventListener("click",event=>{keyboard=(event as MouseEvent).detail===0;take(rack.getCurrentIndex());});
   addEventListener("popstate",()=>{
     if(overlay) {
+      homeBack.reset();
       const isMusic=location.pathname.replace(/\/$/,"")==="/music";
       if(isMusic&&!open)void show(false);else if(!isMusic&&open)void hide();
       if(!isMusic)return;

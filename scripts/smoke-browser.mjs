@@ -313,6 +313,42 @@ try {
   console.log("Music: ordinary click and keyboard Enter retain the overlay interaction");
   assert.deepEqual(desktopErrors, []);
 
+  for (const slug of ["projects", "music"]) {
+    const rapidHome = await pageFor({ viewport: { width: 1366, height: 900 }, reducedMotion: "no-preference" });
+    try {
+      await visit(rapidHome, "/thoughts");
+      await visit(rapidHome, "/");
+      const homeState = await rapidHome.evaluate(slug => {
+        const state = { ...history.state, externalData: { slug } };
+        history.replaceState(state, "");
+        return state;
+      }, slug);
+      const folder = `[data-folder="${slug}"]`;
+      const overlay = `[data-${slug}-stage="overlay"]`;
+      if (slug === "music") await rapidHome.locator(`${folder} [data-record-rack="compact"][data-record-renderer]`).waitFor({ state: "attached" });
+      await rapidHome.locator(folder).press("Enter");
+      await rapidHome.waitForURL(url => url.pathname === `/${slug}`);
+      await rapidHome.locator(`${overlay}.is-open[aria-hidden="false"]`).waitFor({ state: "visible" });
+      if (slug === "projects") await rapidHome.locator(`${folder}.is-landed`).waitFor({ state: "attached" });
+      else await rapidHome.locator(`${overlay} [data-record-camera][data-morph]`).waitFor({ state: "detached" });
+
+      const paths = [];
+      rapidHome.on("framenavigated", frame => {
+        if (frame === rapidHome.mainFrame()) paths.push(new URL(frame.url()).pathname);
+      });
+      await rapidHome.locator(`${overlay} button[data-${slug}-close]`).dblclick({ delay: 0 });
+      await rapidHome.waitForURL(url => url.pathname === "/");
+      await rapidHome.locator(`${overlay}[aria-hidden="true"][inert]:not(.is-open)`).waitFor({ state: "attached" });
+      await rapidHome.locator(`${folder}:not(.is-stage)`).waitFor({ state: "visible" });
+      await homeCovered(rapidHome, false);
+      assert.deepEqual(await rapidHome.evaluate(() => history.state), homeState, `${slug} preserves the Home history entry`);
+      assert.deepEqual(paths, ["/"], `${slug} issues only one history traversal for two rapid closes`);
+    } finally {
+      await rapidHome.context().close();
+    }
+  }
+  console.log("Projects and Music: rapid double activation returns only to Home");
+
   const mobile = await pageFor({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   const mobileErrors = [];
   mobile.on("pageerror", error => mobileErrors.push(error.message));
