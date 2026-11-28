@@ -47,6 +47,29 @@ async function documentLocks(page) {
   }));
 }
 
+async function modifiedCollectionLink(page, selector, slug, hook) {
+  const link = page.locator(selector);
+  await link.scrollIntoViewIfNeeded();
+  const homeState = () => page.evaluate(() => ({
+    url: location.href, scroll: window.scrollY,
+    overflow: document.documentElement.style.overflow,
+    inert: document.querySelector(".home-content").inert,
+    overlays: document.querySelectorAll('[data-collection-overlay][aria-hidden="false"]').length,
+  }));
+  const before = await homeState();
+  const [opened] = await Promise.all([
+    page.context().waitForEvent("page"),
+    link.click({ modifiers: ["ControlOrMeta"] }),
+  ]);
+  try {
+    await opened.waitForURL(url => url.pathname.replace(/\/$/, "") === `/${slug}`);
+    await opened.locator(`[data-${hook}-stage="standalone"]`).waitFor({ state: "visible" });
+    assert.deepEqual(await homeState(), before, `${slug}: modified activation leaves Home unchanged`);
+  } finally {
+    await opened.close();
+  }
+}
+
 const macBookImage = "/uses/hardware/macbook-pro-m1-max.png";
 async function decodeHardware(stage) {
   await stage.locator('[data-uses-ready="true"]').waitFor({ state: "attached" });
@@ -114,6 +137,11 @@ try {
   assert.ok(previewBoxes.length > 0 && previewBoxes.every(({ width, height }) => width > 0 && height > 0), "Closed Uses retains eager flight target geometry");
   assert.equal(desktopRequests.has(macBookImage), false, "Closed Uses must not download the lazy MacBook image");
 
+  for (const { slug, hook } of [...collections, { slug: "music", hook: "music" }]) {
+    await modifiedCollectionLink(desktop, `[data-folder="${slug}"]`, slug, hook);
+  }
+  console.log("Collection links: Cmd/Ctrl-click opens each standalone page without changing Home or its locks");
+
   for (const { slug, hook, name } of collections) {
     const folder = `[data-folder="${slug}"]`;
     const overlay = `[data-${hook}-stage="overlay"]`;
@@ -136,7 +164,10 @@ try {
     };
 
     await closed();
-    await desktop.locator(folder).click();
+    if (slug === "projects") {
+      await desktop.locator(folder).focus();
+      await desktop.keyboard.press("Enter");
+    } else await desktop.locator(folder).click();
     await opened();
     if (slug === "what-i-use") {
       await decodeHardware(desktop.locator(overlay));
@@ -194,6 +225,15 @@ try {
   assert.equal(await desktop.evaluate(() => document.documentElement.style.overflow), "");
   await homeCovered(desktop, false);
   console.log("Music: Forward during the return morph preserves the video and interaction locks");
+  await desktop.locator('[data-music-entry]').focus();
+  await desktop.keyboard.press("Enter");
+  await musicOpened();
+  await desktop.locator(musicParent).click();
+  await desktop.waitForURL(url => url.pathname === "/");
+  await desktop.locator(`${music}[aria-hidden="true"][inert]:not(.is-open)`).waitFor({ state: "attached" });
+  assert.deepEqual(await documentLocks(desktop), { overflow: "", homeInert: false });
+  await homeCovered(desktop, false);
+  console.log("Music: ordinary click and keyboard Enter retain the overlay interaction");
   assert.deepEqual(desktopErrors, []);
 
   const mobile = await pageFor({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });

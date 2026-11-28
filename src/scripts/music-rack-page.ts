@@ -2,6 +2,7 @@ import { mountRecordRack } from "./record-rack";
 import { mountMusicPreviews, pauseMusicPreviews } from "./music-preview";
 import { INITIAL_RECORD, clampRecord } from "../lib/record-rack";
 import { lockDocumentScroll, lockInert } from "../lib/document-locks";
+import { isPlainLinkClick } from "../lib/link-click";
 
 export function mountMusicPage(page: HTMLElement) {
   const overlay=page.dataset.musicStage==="overlay";
@@ -95,7 +96,7 @@ export function mountMusicPage(page: HTMLElement) {
   };
 
   entry?.addEventListener("click",event=>{
-    if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+    if(!isPlainLinkClick(event))return;
     event.preventDefault();keyboard=event.detail===0;void show(true);
   });
   parent.addEventListener("click",event=>{
