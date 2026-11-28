@@ -1,6 +1,27 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { SLEEVE_FACES, clampRecord, mixRack, pickSleeve, placeSleeve, pullSleeve, rackGeometry, recordFocus, shouldReturnRecord, sleevePolygons, sleevePose, sleeveSurfaceTransforms, sleeveFaceVisibility } from "../src/lib/record-rack.ts";
+import { folderMusicTracks, musicTracks } from "../src/data/music.ts";
+
+test("the home and direct Music racks keep the catalog order, moving covers and audio preloads", () => {
+  const home = readFileSync(new URL("../dist/index.html", import.meta.url), "utf8");
+  const direct = readFileSync(new URL("../dist/music/index.html", import.meta.url), "utf8");
+  const head = home.slice(0, home.indexOf("</head>"));
+  const preloads = [...head.matchAll(/<link\b[^>]*as="fetch"[^>]*href="([^"]+)"[^>]*>/g)]
+    .map(match => match[1]);
+  assert.deepEqual(preloads, folderMusicTracks.map(track => track.previewUrl).filter(Boolean));
+
+  for (const [html, id, layout] of [
+    [home, "music-mini", "compact"], [home, "music-overlay", "full"], [direct, "music-standalone", "full"],
+  ]) {
+    assert.ok(html.includes(`data-record-rack="${layout}" data-record-id="${id}"`));
+    const options = [...html.matchAll(/<div\b[^>]*\bdata-record-slug="([^"]+)"[^>]*>[\s\S]*?<div\b[^>]*\bdata-record-cover[^>]*>([\s\S]*?)<\/div>/g)]
+      .filter(([markup, slug]) => markup.includes(`id="${id}-${slug}"`))
+      .map(([, slug, cover]) => [slug, cover.match(/<video\b[^>]*\bsrc="([^"]+)"/)?.[1]]);
+    assert.deepEqual(options, musicTracks.map(track => [track.slug, track.motionArtwork]), id);
+  }
+});
 
 const rect={left:0,top:88,width:390,height:756};
 test("rack geometry reads DOMRect getters rather than spreading away its dimensions",()=>{

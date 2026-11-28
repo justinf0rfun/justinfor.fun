@@ -16,19 +16,7 @@ const { card } = Astro.props;
   {
     card.kind === "photo" && (
       <figure class="photo shadow">
-        {card.motion ? (
-          <video
-            src={card.motion}
-            poster={card.src}
-            autoplay
-            loop
-            muted
-            playsinline
-            aria-hidden="true"
-          />
-        ) : (
-          <img src={card.src} alt="" loading="lazy" />
-        )}
+        <img src={card.src} alt="" loading="lazy" />
       </figure>
     )
   }
@@ -93,8 +81,7 @@ const { card } = Astro.props;
 
   /* Concentric corners: the inner radius is the outer minus the gap between
      them. Matching the two makes the matte look pinched at the corners. */
-  .photo img,
-  .photo video {
+  .photo img {
     display: block;
     height: 100%;
     width: 100%;

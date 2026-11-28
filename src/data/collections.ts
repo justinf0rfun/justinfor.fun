@@ -1,5 +1,5 @@
 import { folderPreviewUses } from "./uses";
-import { folderMusicTracks, musicTracks, type MusicTrack } from "./music";
+import { musicTracks } from "./music";
 import { folderMemoryPhotos } from "./memories";
 import { folderXBookmarks } from "./x-bookmarks";
 import { projects, projectsSummary } from "./projects";
@@ -7,7 +7,6 @@ import { projects, projectsSummary } from "./projects";
 /* Shape overrides for how an item hangs inside a folder. Sizes are % of the
    folder's width; `top` is how far down it's pushed. */
 export type Shape = { w?: number; ratio?: string; top?: number };
-type MusicPreview = Pick<MusicTrack, "slug" | "title" | "artist" | "previewUrl">;
 const memoryPreviewShapes = [
   { w: 34, top: 4 },
   { w: 33, top: 8 },
@@ -18,7 +17,7 @@ const memoryPreviewShapes = [
 
 export type CollectionItem =
   | string
-  | ({ src: string; motion?: string; music?: MusicPreview } & Shape)
+  | ({ src: string } & Shape)
   | ({ logo: string; label?: string } & Shape)
   | ({ note: string; body?: string[] } & Shape);
 
@@ -50,19 +49,7 @@ export const collections: Collection[] = [
     title: "Music",
     meta: `${musicTracks.length} tracks on repeat`,
     layout: "music",
-    items: folderMusicTracks.map((track) => ({
-      src: track.artwork,
-      motion: track.motionArtwork,
-      music: {
-        slug: track.slug,
-        title: track.title,
-        artist: track.artist,
-        previewUrl: track.previewUrl,
-      },
-      w: 34,
-      ratio: "1/1",
-      top: 5,
-    })),
+    items: [],
   },
   {
     slug: "memory",
@@ -140,12 +127,10 @@ export function normalise(items: CollectionItem[]) {
       ratio: string;
       top: number;
       src?: string;
-      motion?: string;
       logo?: string;
       label?: string;
       note?: string;
       body?: string[];
-      music?: MusicPreview;
     };
   });
 }
