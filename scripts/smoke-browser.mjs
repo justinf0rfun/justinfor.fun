@@ -298,10 +298,23 @@ try {
       assert.equal(desktopRequests.has(macBookImage), true, "Opening Hardware requests its MacBook image");
     }
     if (slug === "memory") {
+      const memory = desktop.locator(overlay);
       const photo = desktop.locator(`${overlay} [data-memory-photo]`).first();
       const lightbox = `${overlay} [data-memory-lightbox]`;
-      // Wrapping to the last tab stop may have scrolled past the intro.
-      await desktop.locator(overlay).evaluate(el => el.scrollTo({ top: 0, behavior: "instant" }));
+      const resetIntro = async () => {
+        await memory.evaluate(el => el.scrollTo({ top: 0, behavior: "instant" }));
+        await memory.locator("[data-memory-at-start]").waitFor({ state: "attached" });
+      };
+      await resetIntro();
+      await desktop.locator(parent).focus();
+      await memory.evaluate(el => window.addEventListener("keydown", event => {
+        if (event.isTrusted && event.key === "Tab") el.scrollTo({ top: el.clientHeight, behavior: "instant" });
+      }, { capture: true, once: true }));
+      await desktop.keyboard.press("Tab");
+      const chapterBrowse = memory.locator("[data-memory-chapter] [data-memory-browse]");
+      assert.equal(await chapterBrowse.evaluate(el => el === document.activeElement), true, "Memory tabs to the chapter link before the scroll event runs");
+
+      await resetIntro();
       await desktop.locator(`${overlay} .memory-intro-copy:not([inert]) [data-memory-browse]:not([inert])`).press("Enter");
       await desktop.locator(`${overlay} .memory-archive:focus`).waitFor({ state: "attached" });
       await desktop.keyboard.press("Tab");

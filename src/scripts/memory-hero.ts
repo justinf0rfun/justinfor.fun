@@ -300,6 +300,10 @@ export function mountMemoryHero(stage: HTMLElement, reduced: MediaQueryList) {
     });
   }
 
+  // Focus can scroll the stage before its queued scroll event updates the tab stops.
+  stage.addEventListener("keydown", (event) => {
+    if (event.key === "Tab" && !event.defaultPrevented) updateScene();
+  });
   scroller.addEventListener("scroll", () => {
     updateScene();
     request();
