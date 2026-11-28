@@ -5,6 +5,7 @@ import DotsCharacter from "./DotsCharacter";
 import MomentsTimeline from "./MomentsTimeline";
 import { momentCharacters, previewMoments } from "../data/moments";
 import { lockDocumentScroll, lockInert } from "../lib/document-locks";
+import { isFocusSurfaceVisible } from "../lib/focus-scope";
 import { flightTransform, momentsPlacement } from "../lib/home-moments";
 import "./HomeMoments.css";
 
@@ -209,11 +210,13 @@ export default function HomeMoments() {
       restoreBackground.current(); restoreBackground.current = null;
     }
     const outside = (event: PointerEvent) => {
+      if (!isFocusSurfaceVisible(panel.current)) return;
       const target = event.target as Element;
       if (panel.current?.contains(target) || trigger.current?.contains(target)) return;
       change(false);
     };
     const key = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || !isFocusSurfaceVisible(panel.current)) return;
       if (event.key === "Escape") { event.preventDefault(); change(false, true); }
       if (event.key !== "Tab" || placement?.mode !== "sheet") return;
       if (phase !== "open") { event.preventDefault(); trigger.current?.focus({ preventScroll: true }); return; }

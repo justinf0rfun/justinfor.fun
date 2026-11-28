@@ -58,6 +58,10 @@ test("homepage overlay returns are buttons wired to the existing animation contr
   for (const [, hook] of collectionPages) {
     const { opening, header } = collectionStage(html, hook, "overlay");
     assert.match(opening, /\bdata-collection-overlay(?=[\s=>])/, `${hook} must participate in shared overlay coverage`);
+    assert.match(opening, /\brole="dialog"/, hook);
+    assert.match(opening, /\baria-modal="true"/, hook);
+    const label = opening.match(/\baria-labelledby="([^"]+)"/)?.[1];
+    assert.ok(label && header.includes(`id="${label}"`), `${hook} must use its visible heading as the dialog name`);
     assert.match(opening, /\binert\b/, `${hook} must not expose a hidden return control`);
     const button = header.match(/<button\b[^>]*data-parent-navigation\b[^>]*>/)?.[0];
     assert.ok(button, hook);
@@ -77,6 +81,7 @@ test("every collection URL renders its explicit standalone showcase and Home con
     const html = read(`${slug}/index.html`);
     const { opening, header } = collectionStage(html, hook, "standalone");
     assert.doesNotMatch(opening, /\bdata-collection-overlay(?=[\s=>])/, `${slug} must remain standalone`);
+    assert.doesNotMatch(opening, /\baria-modal=/, slug);
     const title = heading(header);
     assert.ok(title, slug);
     assert.equal(heading(collectionStage(home, hook, "overlay").header), title, slug);

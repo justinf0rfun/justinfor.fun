@@ -234,6 +234,7 @@ const back = `M0,26 A26,26 0 0 1 26,0 L154,0 A26,26 0 0 1 180,26
   import { folderHover } from "../lib/folder-hover";
   import { isPlainLinkClick } from "../lib/link-click";
   import { lockDocumentScroll, lockInert } from "../lib/document-locks";
+  import { hasFocusOutside, hasNativeModal, restoreOverlayFocus, trapTabFocus } from "../lib/focus-scope";
   import { createHistoryBackRequest } from "../lib/history-back";
   import { createProjectsTransition } from "../scripts/projects-transition";
   import {
@@ -285,9 +286,11 @@ const back = `M0,26 A26,26 0 0 1 26,0 L154,0 A26,26 0 0 1 180,26
     closing: boolean;
     back: ReturnType<typeof createHistoryBackRequest>;
     layout: string;
+    element: HTMLElement;
     clone?: CloneFlight;
     releaseScroll: () => void;
-    releaseMemoryHome?: () => void;
+    releaseHome?: () => void;
+    previousFocus: Element | null;
   } | null = null;
 
   /* ------------------------------------------------------------------ */
@@ -451,7 +454,7 @@ const back = `M0,26 A26,26 0 0 1 26,0 L154,0 A26,26 0 0 1 180,26
   const memoryOverlay = registerOverlay("memory");
   const usesContent = usesOverlay?.querySelector<HTMLElement>(".uses-content");
   const usesTargetFor = (index: number) => usesOverlay?.querySelector<HTMLElement>(`[data-use-logo-target="${index}"]`);
-  const memoryHome = memoryOverlay && document.querySelector<HTMLElement>(".home-content");
+  const homeContent = document.querySelector<HTMLElement>(".home-content");
   const memoryTargets = memoryOverlay
     ? [...memoryOverlay.querySelectorAll<HTMLElement>("[data-memory-visual-target]")]
     : [];
@@ -535,7 +538,6 @@ const back = `M0,26 A26,26 0 0 1 26,0 L154,0 A26,26 0 0 1 180,26
     memoryOverlay.classList.add("is-carrying", "is-open");
     memoryOverlay.setAttribute("aria-hidden", "false");
     memoryOverlay.inert = false;
-    if (memoryHome) openingStage.releaseMemoryHome = lockInert(memoryHome);
     memoryOverlay.querySelector<HTMLElement>("[data-memory-close]")?.focus({ preventScroll: true });
     memoryOverlay.dispatchEvent(new Event("memory-layout"));
     const land = () => {
@@ -596,9 +598,12 @@ const back = `M0,26 A26,26 0 0 1 26,0 L154,0 A26,26 0 0 1 180,26
       closing: false,
       back: createHistoryBackRequest(),
       layout,
+      element: overlay.element,
       clone: overlay.clone,
       releaseScroll: lockDocumentScroll(),
+      previousFocus: document.activeElement,
     };
+    stage.releaseHome = lockInert(homeContent);
 
     c.folder.classList.add("is-stage", "is-scaled");
 
@@ -628,12 +633,15 @@ const back = `M0,26 A26,26 0 0 1 26,0 L154,0 A26,26 0 0 1 180,26
     if (layout === "uses") openUses();
     else if (layout === "memory") void openMemory();
     else void overlay.clone?.open({ folder: c.folder, items: c.items });
+    if (layout === "uses" || layout === "projects" || layout === "writing") {
+      overlay.element.querySelector<HTMLElement>(`[data-${layout}-close]`)?.focus({ preventScroll: true });
+    }
   };
 
   const closeStage = async () => {
     if (!stage || stage.closing) return;
     stage.closing = true;
-    const { c, layout, clone } = stage;
+    const { c, layout, element, clone, previousFocus } = stage;
     const memoryReduced = layout === "memory" && !memoryMotion.matches;
 
     stage.releaseScroll();
@@ -759,10 +767,8 @@ const back = `M0,26 A26,26 0 0 1 26,0 L154,0 A26,26 0 0 1 180,26
     c.deactivate();
     c.items.forEach((item, i) => animate(item, c.closedPct(i), instant));
     c.folder.classList.remove("is-stage");
-    if (layout === "memory" && memoryHome) {
-      stage.releaseMemoryHome?.();
-      c.folder.focus({ preventScroll: true });
-    }
+    stage.releaseHome?.();
+    restoreOverlayFocus(element, c.folder, previousFocus);
     stage = null;
   };
 
@@ -779,7 +785,14 @@ const back = `M0,26 A26,26 0 0 1 26,0 L154,0 A26,26 0 0 1 180,26
   }
 
   addEventListener("keydown", (event) => {
-    if (!stage || stage.closing || event.key !== "Escape") return;
+    if (!stage || event.defaultPrevented || hasNativeModal(document)) return;
+    if (event.key === "Tab") {
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      if (!stage.closing) trapTabFocus(event, stage.element);
+      else if (!hasFocusOutside(stage.element)) event.preventDefault();
+      return;
+    }
+    if (stage.closing || event.key !== "Escape") return;
     requestClose();
     event.preventDefault();
   });

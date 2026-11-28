@@ -11,10 +11,11 @@ const { title, meta } = collectionDetails.uses;
 ---
 
 <div class:list={["uses-stage", !isOverlay && "is-open"]} data-uses-stage={mode} data-collection-overlay={isOverlay || undefined}
+  role={isOverlay ? "dialog" : undefined} aria-modal={isOverlay ? "true" : undefined} aria-labelledby={isOverlay ? "uses-title-overlay" : undefined}
   aria-hidden={isOverlay ? "true" : undefined} inert={isOverlay ? true : undefined}>
   <header class="uses-bar">
     <ParentLink label="Home" href={isOverlay ? undefined : "/"} {...(isOverlay ? {"data-uses-close": ""} : {})} />
-    <div><h1>{title}</h1><p>{meta}</p></div>
+    <div><h1 id={isOverlay ? "uses-title-overlay" : undefined}>{title}</h1><p>{meta}</p></div>
   </header>
   <main class="uses-content"><UsesShelf mode={mode} client:load /></main>
   <div hidden data-uses-grok-storage><GrokBotMark /></div>

@@ -123,6 +123,23 @@ async function documentLocks(page) {
   }));
 }
 
+async function verifyCollectionFocus(page, overlay, parent, name) {
+  const stage = page.locator(overlay);
+  const home = page.locator(parent);
+  assert.equal(await stage.evaluate(el => el.contains(document.activeElement)), true, `${name}: keyboard entry moves focus inside`);
+  await home.focus();
+  // Home is the first stop on every collection surface.
+  for (const [away, back] of [["Shift+Tab", "Tab"], ["Tab", "Shift+Tab"]]) {
+    await page.keyboard.press(away);
+    assert.equal(await stage.evaluate(el => {
+      const active = document.activeElement;
+      return el.contains(active) && active.tabIndex >= 0 && !active.hasAttribute("data-parent-navigation");
+    }), true, `${name}: ${away} from Home reaches another tab stop inside the collection`);
+    await page.keyboard.press(back);
+    assert.equal(await home.evaluate(el => el === document.activeElement), true, `${name}: ${back} returns to Home from the adjacent stop`);
+  }
+}
+
 async function modifiedCollectionLink(page, selector, slug, hook) {
   const link = page.locator(selector);
   await link.scrollIntoViewIfNeeded();
@@ -241,18 +258,44 @@ try {
     };
 
     await closed();
-    if (slug === "projects") {
-      await desktop.locator(folder).focus();
-      await desktop.keyboard.press("Enter");
-    } else await desktop.locator(folder).click();
+    await desktop.locator(folder).press("Enter");
     await opened();
+    await verifyCollectionFocus(desktop, overlay, parent, name);
     if (slug === "what-i-use") {
       await decodeHardware(desktop.locator(overlay));
       assert.equal(desktopRequests.has(macBookImage), true, "Opening Hardware requests its MacBook image");
     }
+    if (slug === "memory") {
+      const photo = desktop.locator(`${overlay} [data-memory-photo]`).first();
+      const lightbox = `${overlay} [data-memory-lightbox]`;
+      // Wrapping to the last tab stop may have scrolled past the intro.
+      await desktop.locator(overlay).evaluate(el => el.scrollTo({ top: 0, behavior: "instant" }));
+      await desktop.locator(`${overlay} .memory-intro-copy:not([inert]) [data-memory-browse]:not([inert])`).press("Enter");
+      await desktop.locator(`${overlay} .memory-archive:focus`).waitFor({ state: "attached" });
+      await desktop.keyboard.press("Tab");
+      assert.equal(await photo.evaluate(el => el === document.activeElement), true, "Memory tabs from the archive to its first photo");
+      await desktop.keyboard.press("Enter");
+      await desktop.locator(`${lightbox}[open] [data-memory-lightbox-close]:focus`).waitFor({ state: "visible" });
+      await desktop.keyboard.press("Escape");
+      await desktop.locator(`${lightbox}[open]`).waitFor({ state: "detached" });
+      await photo.and(desktop.locator(":focus")).waitFor({ state: "attached" });
+      await opened();
+    }
+    if (slug === "x-threads") {
+      const card = `${overlay} [data-find-card][aria-pressed="true"]`;
+      const reader = `${overlay} [data-finds-reader]`;
+      await desktop.locator(`${overlay} [data-finds-ready="true"]`).waitFor({ state: "attached" });
+      await desktop.locator(card).press("Enter");
+      await desktop.locator(`${reader}:focus`).waitFor({ state: "visible" });
+      await desktop.keyboard.press("Escape");
+      await desktop.locator(`${reader}:not([inert])`).waitFor({ state: "detached" });
+      await desktop.locator(`${card}:focus`).waitFor({ state: "attached" });
+      await opened();
+    }
     assert.equal(await desktop.locator(parent).getAttribute("aria-label"), "Back to Home", name);
-    await desktop.locator(parent).click();
+    await desktop.locator(parent).press("Enter");
     await closed();
+    await desktop.locator(`${folder}:focus`).waitFor({ state: "attached" });
     await desktop.evaluate(() => history.forward());
     await opened();
     if (slug === "what-i-use") {
@@ -275,7 +318,23 @@ try {
       await closed();
       console.log(`${name}: Forward during close respects the final history destination`);
     }
-    console.log(`${name}: overlay, Home button, same document, browser Back/Forward`);
+    if (slug === "projects") {
+      const from = '#home-email[data-open="true"] input[name="from"]';
+      await desktop.locator(folder).click();
+      await opened();
+      await desktop.locator(parent).click();
+      await desktop.locator(`${overlay}[aria-hidden="true"]`).waitFor({ state: "attached" });
+      await desktop.locator('[data-home-email-trigger]:enabled').click();
+      await desktop.locator(`body:has(${folder}.is-stage) ${from}:focus`).waitFor({ state: "attached" });
+      await desktop.locator(`${folder}:not(.is-stage)`).waitFor({ state: "attached" });
+      assert.equal(await desktop.locator(from).evaluate(el => el === document.activeElement), true,
+        "Projects finishing its return preserves the new Email focus");
+      await desktop.keyboard.press("Escape");
+      await desktop.locator('#home-email[data-open="false"]').waitFor({ state: "attached" });
+      await closed();
+      console.log("Projects: a return in flight preserves focus in newly opened Email");
+    }
+    console.log(`${name}: overlay, keyboard focus cycle and return, same document, browser Back/Forward`);
   }
 
   const music = '[data-music-stage="overlay"]';
@@ -302,15 +361,16 @@ try {
   assert.equal(await desktop.evaluate(() => document.documentElement.style.overflow), "");
   await homeCovered(desktop, false);
   console.log("Music: Forward during the return morph preserves the video and interaction locks");
-  await desktop.locator('[data-music-entry]').focus();
-  await desktop.keyboard.press("Enter");
+  await desktop.locator('[data-music-entry]').press("Enter");
   await musicOpened();
-  await desktop.locator(musicParent).click();
+  await verifyCollectionFocus(desktop, music, musicParent, "Music");
+  await desktop.locator(musicParent).press("Enter");
   await desktop.waitForURL(url => url.pathname === "/");
   await desktop.locator(`${music}[aria-hidden="true"][inert]:not(.is-open)`).waitFor({ state: "attached" });
   assert.deepEqual(await documentLocks(desktop), { overflow: "", homeInert: false });
   await homeCovered(desktop, false);
-  console.log("Music: ordinary click and keyboard Enter retain the overlay interaction");
+  await desktop.locator('[data-music-entry]:focus').waitFor({ state: "attached" });
+  console.log("Music: ordinary click and keyboard Enter retain the overlay interaction and restore focus");
   assert.deepEqual(desktopErrors, []);
 
   for (const slug of ["projects", "music"]) {
@@ -405,6 +465,7 @@ try {
     await mobile.waitForFunction(() => matchMedia("(max-width: 1023px)").matches &&
       document.querySelector(".home-dock").dataset.chatOpen === "true");
     assert.deepEqual(await documentLocks(mobile), { overflow: "hidden", homeInert: true }, "Modal Chat acquires both locks");
+    if (slug === "projects") await mobile.locator('#home-chat .home-chat-close').focus();
     await mobile.evaluate(() => history.forward());
     await opened();
     await mobile.locator('#home-chat[data-open="true"][aria-modal="true"]').waitFor({ state: "attached" });
@@ -427,10 +488,32 @@ try {
       ? { overflow: "hidden", homeInert: true }
       : { overflow: "", homeInert: false },
     slug === "projects" ? "Closing Projects preserves modal Chat's locks" : "Closing Music restores Home without stale locks");
+    if (slug === "projects") await mobile.locator('#home-chat .home-chat-close:focus').waitFor({ state: "attached" });
     await mobile.locator('#home-chat .home-chat-close').tap();
     await mobile.locator('#home-chat[data-open="false"]').waitFor({ state: "attached" });
     assert.deepEqual(await documentLocks(mobile), { overflow: "", homeInert: false }, "Home is unlocked after the last owner releases");
     console.log(`${slug}: overlapping Chat locks survive until their final owner releases`);
+
+    if (slug === "projects") {
+      for (const [name, trigger, surface, closeName] of [
+        ["Email", "[data-home-email-trigger]", '#home-email[data-open="true"]', "Close email"],
+        ["Moments", "[data-home-moments-trigger]", '#home-moments[data-phase="open"]', "收起碎碎念"],
+      ]) {
+        const panel = mobile.locator(surface);
+        await mobile.locator(`${trigger}:enabled`).tap();
+        await panel.waitFor({ state: "visible" });
+        await mobile.evaluate(() => history.forward());
+        await opened();
+        await verifyCollectionFocus(mobile, overlay, `${overlay} button[data-projects-close]`, `Projects over ${name}`);
+        await mobile.keyboard.press("Escape");
+        await closed();
+        await panel.waitFor({ state: "visible" });
+        await panel.getByRole("button", { name: closeName }).tap();
+        await panel.waitFor({ state: "detached" });
+        await mobile.waitForFunction(() => !document.querySelector(".home-content").inert);
+        console.log(`Projects: covered ${name} leaves the collection's Tab and Escape in control`);
+      }
+    }
   }
   assert.deepEqual(mobileErrors, []);
   console.log(`Browser smoke passed: hydrated Chat, desktop overlays and mobile native navigation. Chromium ${browser.version()}.`);

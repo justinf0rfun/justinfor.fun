@@ -40,7 +40,8 @@ export function createXBookmarksTransition(overlay: HTMLElement) {
       }
       if (run !== generation) return false;
       clear(); source.classList.add("is-landed"); source.style.visibility = ""; setState("open");
-      overlay.focus({ preventScroll: true }); return true;
+      if (!overlay.contains(document.activeElement)) overlay.focus({ preventScroll: true });
+      return true;
     },
     async close() {
       const run = ++generation; clear(); surface?.stop(); setState("closing");
@@ -53,7 +54,7 @@ export function createXBookmarksTransition(overlay: HTMLElement) {
       if (run !== generation) return false;
       clear();
       source?.classList.remove("is-landed"); if (source) source.style.visibility = "";
-      setState("closed"); source?.focus({ preventScroll: true }); return true;
+      setState("closed"); return true;
     },
   };
 }

@@ -242,6 +242,7 @@ import "./x-tap-hand.css";
   html[data-home-theme="dark"] .home-surface > main .folder .flap .text-neutral-800 { color: var(--home-ink); }
   html[data-home-theme="dark"] .home-surface > main .folder .flap .text-neutral-500 { color: var(--home-muted); }
   .home-surface:has([data-collection-overlay][aria-hidden="false"]) :is(.home-dock-wrap, .home-chat, .home-moments-scene, .home-moments-traveler, .home-email-layer) { visibility: hidden; pointer-events: none; }
+  .home-surface:has([data-collection-overlay][aria-hidden="false"]) .home-email-layer :is(.home-email-composer, .home-email-composer-backdrop, .home-email-receipt) { visibility: hidden; pointer-events: none; }
 </style>
 
 <script>

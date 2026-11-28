@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type Keyb
 import { createPortal } from "react-dom";
 import { SendButton, type SendStatus } from "./email-composer/SendButton";
 import { lockDocumentScroll, lockInert } from "../lib/document-locks";
+import { isFocusSurfaceVisible } from "../lib/focus-scope";
 import { emailPaperPose, hasEmailDraft, hasText, isEmailAddress, MAX_EMAIL_LENGTH, MAX_MESSAGE_LENGTH, MAX_SUBJECT_LENGTH } from "../lib/email-composer";
 import "./email-composer/composer.css";
 
@@ -198,12 +199,15 @@ export default function HomeEmail() {
 
   useEffect(() => {
     if (!isOpen) return;
+    const layerVisible = () => isFocusSurfaceVisible((receipt ? receiptPanel.current : panel.current)?.closest(".home-email-layer"));
     const outside = (event: Event) => {
+      if (!layerVisible()) return;
       const target = event.target as Node;
       const surface = receipt ? receiptPanel.current : panel.current;
       if ((receipt || !sheet) && !surface?.contains(target) && !trigger.current?.contains(target)) change(false, false);
     };
     const key = (event: globalThis.KeyboardEvent) => {
+      if (event.defaultPrevented || !layerVisible()) return;
       if (event.key === "Escape") { event.preventDefault(); change(false); }
       if (event.key !== "Tab" || !sheet || !isComposing || !panel.current) return;
       const stops = [...panel.current.querySelectorAll<HTMLElement>('button:not([aria-disabled="true"]), input, textarea')].filter(el => el.getClientRects().length > 0);

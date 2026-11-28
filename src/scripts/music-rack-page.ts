@@ -4,6 +4,7 @@ import { INITIAL_RECORD, clampRecord } from "../lib/record-rack";
 import { lockDocumentScroll, lockInert } from "../lib/document-locks";
 import { createHistoryBackRequest } from "../lib/history-back";
 import { isPlainLinkClick } from "../lib/link-click";
+import { hasNativeModal, restoreOverlayFocus, trapTabFocus } from "../lib/focus-scope";
 
 export function mountMusicPage(page: HTMLElement) {
   const overlay=page.dataset.musicStage==="overlay";
@@ -20,6 +21,7 @@ export function mountMusicPage(page: HTMLElement) {
   const title=page.querySelector<HTMLElement>("[data-record-current]")!,artist=page.querySelector<HTMLElement>("[data-record-artist-label]")!,count=page.querySelector<HTMLElement>("[data-record-count]")!;
   let open=!overlay,run=0,restore: (()=>void)|null=null,keyboard=false,mediaInRack=false;
   let returning=0,detailReturning=false;
+  let previousFocus: Element | null = null;
   const homeBack=createHistoryBackRequest();
   const swapMotionArtwork = () => {
     mini?.records.forEach((record,index)=>{
@@ -61,6 +63,7 @@ export function mountMusicPage(page: HTMLElement) {
     clearTimeout(returning);delete page.dataset.musicReturning;
     if(push)history.pushState({folder:"music"},"","/music");
     if(!restore) {
+      previousFocus=document.activeElement;
       const releaseMain=lockInert(main),releaseScroll=lockDocumentScroll();
       restore=()=>{releaseMain();releaseScroll();};
     }
@@ -69,7 +72,7 @@ export function mountMusicPage(page: HTMLElement) {
     if(!mediaInRack){swapMotionArtwork();mediaInRack=true;}
     const completed=await rack.morph(mini,true);
     if(!completed||generation!==run||!open)return;
-    if(keyboard&&rack.getSelected()===null)rack.root.focus({preventScroll:true});
+    if(keyboard&&rack.getSelected()===null&&!page.contains(document.activeElement))rack.root.focus({preventScroll:true});
   };
   const hide = async () => {
     if(!mini||!open)return;
@@ -85,7 +88,8 @@ export function mountMusicPage(page: HTMLElement) {
     page.classList.remove("is-open","is-closing");page.setAttribute("aria-hidden","true");rack.setActive(false);
     restore?.();restore=null;
     returning=window.setTimeout(()=>{delete page.dataset.musicReturning;},160);
-    if(keyboard)entry?.focus({preventScroll:true});
+    if(entry)restoreOverlayFocus(page,entry,previousFocus);
+    previousFocus=null;
   };
   const back = () => {
     if(rack.getSelected()!==null) {
@@ -121,14 +125,10 @@ export function mountMusicPage(page: HTMLElement) {
     setDetail(index>=0?index:null);
   });
   addEventListener("keydown",event=>{
-    if(!open)return;
-    if(event.key==="Escape"){event.preventDefault();keyboard=true;back();}
-    else if(overlay&&event.key==="Tab") {
-      const focusable=[...page.querySelectorAll<HTMLElement>('a[href],button:not(:disabled),[tabindex="0"]')].filter(el=>!el.closest("[hidden]")&&el.getClientRects().length&&getComputedStyle(el).visibility!=="hidden");
-      const first=focusable[0],last=focusable.at(-1);
-      if(event.shiftKey&&document.activeElement===first){event.preventDefault();last?.focus();}
-      else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first?.focus();}
-    }
+    if(!open||event.defaultPrevented)return;
+    if(event.key==="Escape"&&!hasNativeModal(document)) {
+      event.preventDefault();keyboard=true;back();
+    } else if(overlay) trapTabFocus(event,page);
   });
   rack.setActive(!overlay);
   update(INITIAL_RECORD);mountMusicPreviews(page);

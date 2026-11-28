@@ -29,6 +29,9 @@ const formatDate = (date: Date) =>
   class:list={["writing-stage", isOverlay && "is-overlay", !isOverlay && "is-open"]}
   data-writing-stage={mode}
   data-collection-overlay={isOverlay || undefined}
+  role={isOverlay ? "dialog" : undefined}
+  aria-modal={isOverlay ? "true" : undefined}
+  aria-labelledby={isOverlay ? "writing-title-overlay" : undefined}
   data-writing-state={isOverlay ? "closed" : "open"}
   aria-hidden={isOverlay ? "true" : undefined}
   inert={isOverlay ? true : undefined}
@@ -37,7 +40,7 @@ const formatDate = (date: Date) =>
     <header class="writing-header">
       <ParentLink label="Home" href={isOverlay ? undefined : "/"} {...(isOverlay ? {"data-writing-close": ""} : {})} />
       <div data-writing-reveal>
-        <h1>{collectionDetails.writing.title}</h1>
+        <h1 id={isOverlay ? "writing-title-overlay" : undefined}>{collectionDetails.writing.title}</h1>
         <p>{posts.length} {posts.length === 1 ? "thought" : "thoughts"}</p>
       </div>
     </header>
