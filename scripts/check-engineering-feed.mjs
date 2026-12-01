@@ -172,7 +172,7 @@ test("cached data is validated per source while valid articles remain available"
   t.mock.timers.tick(hour / 4);
   await loadEngineeringArticles(cache, context);
   await pending;
-  assert.deepEqual(readers.slice(3), ["netflix", "openai", "stripe", "github", "meta"]);
+  assert.deepEqual(readers.slice(3), ["netflix", "openai", "stripe", "github", "meta", "airbnb"]);
 });
 
 test("cold reads wait for refresh; a KV write failure still returns the articles", async (t) => {

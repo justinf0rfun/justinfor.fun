@@ -7,6 +7,7 @@ export const engineeringSources = [
   { id: "stripe", name: "Stripe Blog", url: "https://stripe.com/blog/feed.rss" },
   { id: "github", name: "GitHub Blog", url: "https://github.blog/feed/" },
   { id: "meta", name: "Meta Engineering", url: "https://engineering.fb.com/feed/" },
+  { id: "airbnb", name: "Airbnb Tech", url: "https://airbnb.tech/feed.xml" },
 ];
 
 export function engineeringChannel(position) {
