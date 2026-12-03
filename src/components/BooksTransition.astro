@@ -20,6 +20,9 @@ const { target } = Astro.props;
 
     // A history restore can reach its first paint while the home tile is still being parsed.
     const from = path(window.navigation?.activation?.from?.url ?? document.referrer);
+    if (path(location.href) === "" && (from === "/books" || location.hash === "#books")) {
+      document.documentElement.dataset.homeFolderReturn = "books";
+    }
     if ("onpagereveal" in window && !reduced.matches && isPair(from, path(location.href))) {
       const expect = document.createElement("link");
       expect.rel = "expect";

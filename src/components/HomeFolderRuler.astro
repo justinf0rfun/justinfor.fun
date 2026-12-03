@@ -1,0 +1,301 @@
+---
+import { collections } from "../data/collections";
+import BooksFolder from "./BooksFolder.astro";
+import Folder from "./Folder.astro";
+
+const stops = [...collections, { slug: "books", title: "Books" }];
+const marks = Array.from({ length: 7 }, (_, index) => index === 3);
+---
+
+<section class="folder-ruler mx-auto w-[94%]" data-folder-ruler aria-label="Collections"
+  style={{ "--folder-last": stops.length - 1 }}>
+  <div class="folder-guide">
+    <div class="folder-grip" data-folder-grip role="slider" tabindex="0" aria-label="Browse collections"
+      aria-orientation="vertical" aria-valuemin="1" aria-valuemax={stops.length}
+      aria-valuenow="1" aria-valuetext={stops[0].title}>
+      <span class="grip-toy" aria-hidden="true">
+        <span class="grip-shell"><i></i><i></i></span>
+      </span>
+    </div>
+  </div>
+
+  <div class="folder-viewport" data-folder-viewport>
+    <ul class="folder-strip" role="list">
+      {stops.map((stop, index) => (
+        <li class="folder-stop" data-folder-stop data-folder-title={stop.title} data-current={index === 0 || undefined}>
+          <div class="folder-ticks" aria-hidden="true">
+            {marks.map(major => <span class:list={["folder-tick", major && "folder-tick-major"]} />)}
+          </div>
+          <div class="folder-seat">
+            {"layout" in stop ? <Folder collection={stop} /> : <BooksFolder />}
+          </div>
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>
+
+<script>
+  import { mountHomeFolderRuler } from "../scripts/home-folder-ruler";
+
+  const root = document.querySelector<HTMLElement>("[data-folder-ruler]");
+  if (root) mountHomeFolderRuler(root);
+</script>
+
+<style>
+  .folder-ruler {
+    --folder-size: clamp(10rem, 36vw, 13.25rem);
+    --folder-step: calc(var(--folder-size) * .85 + 2.5rem);
+    --folder-height: clamp(24rem, 52svh, 29rem);
+    --folder-band: calc(var(--folder-height) - var(--folder-step));
+    --folder-position: 0;
+    --folder-progress: 0;
+    --folder-shift: calc(var(--folder-progress) * var(--folder-band) - var(--folder-position) * var(--folder-step));
+    --folder-marker: calc(var(--folder-step) / 2 + var(--folder-progress) * var(--folder-band));
+    --folder-rule: color-mix(in srgb, currentColor 24%, transparent);
+    --folder-accent: #a25538;
+    --folder-gap: clamp(.7rem, 2.5vw, 1.2rem);
+    --folder-tick-width: clamp(2.4rem, 10vw, 4.6rem);
+    position: relative;
+    color: var(--home-ink, #242522);
+  }
+
+  :global(html[data-home-theme="dark"]) .folder-ruler { --folder-accent: #e1a183; }
+
+  :global(html[data-home-folder-return="books"]) .folder-ruler {
+    --folder-position: var(--folder-last);
+    --folder-progress: 1;
+  }
+
+  .folder-viewport {
+    position: relative;
+    height: var(--folder-height);
+    overflow: clip;
+    padding-inline: 4px;
+  }
+
+  /* Uses and Memory carry their original cards out of the rail. */
+  .folder-viewport:has(:global(.folder.is-stage)) { overflow: visible; }
+  .folder-viewport:has(:global(.folder.is-stage)) .folder-stop:not(:has(:global(.folder.is-stage))) { visibility: hidden; }
+  :global(html:has([data-folder-ruler] .folder.is-stage)) { overflow-x: clip; }
+
+  .folder-strip {
+    position: relative;
+    inset-block-start: var(--folder-shift);
+    inset-inline-start: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .folder-stop {
+    display: grid;
+    height: var(--folder-step);
+    grid-template-columns: var(--folder-tick-width) var(--folder-size);
+    align-items: center;
+    gap: var(--folder-gap);
+  }
+  .folder-seat { position: relative; min-width: 0; }
+
+  .folder-ticks {
+    display: grid;
+    align-items: center;
+    height: 100%;
+    grid-template-rows: repeat(7, minmax(0, 1fr));
+    pointer-events: none;
+  }
+
+  .folder-tick {
+    display: block;
+    width: 43%;
+    height: 1px;
+    background: var(--folder-rule);
+  }
+
+  .folder-tick:is(:nth-child(2), :nth-child(6)) { width: 59%; }
+  .folder-tick-major { position: relative; width: 100%; }
+  .folder-tick-major::after {
+    position: absolute;
+    top: 50%;
+    right: 0;
+    width: 5px;
+    height: 5px;
+    translate: 0 -50%;
+    border-radius: 50%;
+    background: inherit;
+    content: "";
+  }
+
+  .folder-stop[data-current] .folder-tick-major { background: var(--folder-accent); }
+
+  .folder-guide {
+    position: absolute;
+    z-index: 2;
+    top: var(--folder-marker);
+    inset-inline: calc(4px + var(--folder-tick-width) + var(--folder-gap) * 2 + var(--folder-size)) 0;
+    pointer-events: none;
+    visibility: hidden;
+  }
+
+  [data-folder-ready] .folder-guide { visibility: visible; }
+
+  .folder-grip {
+    --look-x: 0px;
+    --look-y: 1.8px;
+    --peek-x: 0px;
+    --peek-y: 6px;
+    position: relative;
+    display: grid;
+    min-height: 50px;
+    translate: 0 -50%;
+    place-items: center;
+    touch-action: none;
+    cursor: grab;
+    pointer-events: auto;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .folder-grip::before {
+    position: absolute;
+    inset-inline: 0;
+    height: 1px;
+    background: var(--folder-rule);
+    content: "";
+  }
+
+  .grip-toy {
+    position: relative;
+    display: grid;
+    place-items: center;
+    pointer-events: none;
+  }
+  .grip-toy::before, .grip-toy::after {
+    position: absolute;
+    width: 6px;
+    height: 6px;
+    border-right: 1.6px solid;
+    border-bottom: 1.6px solid;
+    color: color-mix(in srgb, currentColor 62%, transparent);
+    content: "";
+  }
+  .grip-toy::before { bottom: calc(100% + 4px); rotate: -135deg; }
+  .grip-toy::after { top: calc(100% + 4px); rotate: 45deg; }
+  .grip-shell {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    width: 33px;
+    height: 24px;
+    border-radius: 10px 10px 9px 9px;
+    background: linear-gradient(175deg, #ffae60, #ff8538 40%, #ec6924 86%, #cf511a);
+    box-shadow: inset 0 1px 1px #ffdfb4, inset 0 -2px 1px #a8461480, 0 2px 3px #52290d40;
+    transition: transform 160ms ease-out;
+  }
+  .grip-shell i {
+    display: grid;
+    place-items: center;
+    width: 9px;
+    height: 12px;
+    border-radius: 50%;
+    background: #fff8dd;
+    box-shadow: 0 1px 1px #8b411c55;
+  }
+  .grip-shell i::after {
+    width: 4.5px;
+    height: 6px;
+    border-radius: 50%;
+    background: #392315;
+    translate: calc(var(--grip-look, 0) * var(--look-x)) calc(var(--grip-look, 0) * var(--look-y));
+    transition: translate 90ms ease-out;
+    content: "";
+  }
+  .folder-grip:focus-visible { outline: none; }
+  .folder-grip:focus-visible .grip-shell { outline: 2px solid currentColor; outline-offset: 2px; }
+  .folder-grip:active, [data-folder-dragging] .folder-grip { cursor: grabbing; }
+  [data-folder-dragging] .grip-shell { transform: scale(.96); }
+  @media (hover: hover) and (pointer: fine) {
+    .folder-grip:hover:not(:active) .grip-shell { transform: translateY(-1px) scale(1.05); }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .folder-grip[data-grip-hint] .grip-toy { animation: grip-peek 740ms 160ms ease-in-out 1; }
+    @keyframes grip-peek {
+      32% { translate: var(--peek-x) var(--peek-y); }
+      68% { translate: calc(-.45 * var(--peek-x)) calc(-.45 * var(--peek-y)); }
+    }
+  }
+
+  .folder-ruler:not([data-folder-ready]) .folder-viewport { overflow: auto; }
+
+  @media (max-width: 767px), (pointer: coarse) {
+    .folder-ruler {
+      --folder-size: clamp(9.5rem, 58vw, 12.375rem);
+      --folder-step: calc(var(--folder-size) + 2.125rem);
+      --folder-height: calc(var(--folder-size) * .85 + 4.65rem);
+      --folder-shift: calc((100% - var(--folder-step)) / 2 - var(--folder-position) * var(--folder-step));
+    }
+
+    .folder-viewport { padding: 0; touch-action: pan-y; cursor: grab; }
+    [data-folder-dragging] .folder-viewport { cursor: grabbing; user-select: none; }
+    .folder-strip { display: flex; width: max-content; inset-block-start: 0; inset-inline-start: var(--folder-shift); }
+
+    .folder-stop {
+      width: var(--folder-step);
+      height: var(--folder-height);
+      grid-template: 28px var(--folder-size) / var(--folder-size);
+      justify-content: center;
+      align-content: start;
+      align-items: center;
+      gap: .7rem;
+      padding-top: .6rem;
+    }
+
+    .folder-seat { top: 0; transition: top 170ms var(--ease-out); }
+    [data-folder-ready]:not([data-folder-between]) .folder-stop[data-current] .folder-seat { top: -4px; }
+
+    .folder-ticks {
+      width: var(--folder-step);
+      height: 100%;
+      margin-inline-start: calc((var(--folder-size) - var(--folder-step)) / 2);
+      grid-template: 1fr / repeat(7, minmax(0, 1fr));
+      align-items: end;
+      justify-items: center;
+    }
+
+    .folder-tick { width: 1px; height: 8px; }
+    .folder-tick:is(:nth-child(2), :nth-child(6)) { width: 1px; height: 11px; }
+    .folder-tick-major { height: 17px; }
+    .folder-tick-major::after { inset: 0 auto auto 50%; translate: -50% 0; width: 4px; height: 4px; }
+
+    .folder-guide { top: auto; inset: 0; }
+    .folder-grip {
+      --look-x: 1.8px;
+      --look-y: 0px;
+      --peek-x: -6px;
+      --peek-y: 0px;
+      position: absolute;
+      top: -13px;
+      left: 50%;
+      width: 76px;
+      translate: -50% 0;
+      touch-action: pan-y;
+    }
+
+    .folder-grip::before {
+      inset: 34px auto auto 50%;
+      width: 1px;
+      height: 13px;
+      background: var(--folder-accent);
+    }
+    .grip-toy::before { inset: auto calc(100% + 6px) auto auto; rotate: 135deg; }
+    .grip-toy::after { inset: auto auto auto calc(100% + 6px); rotate: -45deg; }
+    [data-folder-dragging] .grip-shell { transform: translateX(calc(var(--grip-look, 0) * 3px)) scale(.96); }
+
+    .folder-ruler:not([data-folder-ready]) .folder-viewport { overflow-x: auto; touch-action: auto; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .folder-seat, .grip-shell, .grip-shell i::after { transition: none; }
+  }
+</style>

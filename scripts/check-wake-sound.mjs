@@ -14,7 +14,7 @@ class Param {
 function fixture(suspended = false) {
   const contexts = [];
   class Context {
-    state = suspended ? "suspended" : "running"; currentTime = 1; destination = {}; nodes = []; tones = [];
+    state = suspended ? "suspended" : "running"; currentTime = 1; sampleRate = 48000; destination = {}; nodes = []; tones = [];
     constructor() { contexts.push(this); }
     node(values) {
       const node = { ...values, connect(target) { return target; }, disconnect() { this.disconnected = true; } };
@@ -24,8 +24,13 @@ function fixture(suspended = false) {
       const tone = this.node({ frequency: new Param(), start(time) { this.started = time; }, stop(time) { this.stopped = time; } });
       this.tones.push(tone);return tone;
     }
-    createBiquadFilter() { return this.filter = this.node({ frequency: new Param() }); }
+    createBiquadFilter() { return this.filter = this.node({ frequency: new Param(), Q: new Param() }); }
     createGain() { return this.gain = this.node({ gain: new Param() }); }
+    createBuffer(channels, length, rate) {
+      const samples = new Float32Array(length);
+      return { channels, length, rate, getChannelData: () => samples };
+    }
+    createBufferSource() { return this.tick = this.node({ start(time) { this.started = time; } }); }
     resume() { return new Promise(resolve => { this.resumeNow = () => { this.state = "running"; resolve(); }; }); }
   }
   return { Context, contexts };
@@ -56,6 +61,40 @@ test("blocked or suspended audio stays silent without queuing delayed hover soun
   unavailable.unlock();assert.equal(unavailable.play(), false);
 });
 
+test("a valid touch release retries a resume still pending from the initial press", () => {
+  const f = fixture(true);
+  let attempts = 0;
+  f.Context.prototype.resume = function () {
+    attempts++;
+    if (attempts === 1) return new Promise(() => {});
+    this.state = "running";
+    return Promise.resolve();
+  };
+  const sound = createWakeSound(f.Context);
+  sound.unlock();
+  assert.equal(sound.playRulerTick(), false);
+  sound.unlock();
+  assert.equal(attempts, 2);
+  assert.equal(f.contexts.length, 1);
+  assert.equal(sound.playRulerTick(), true);
+});
+
+test("the folder ruler uses a short filtered click and the shared audio throttle", () => {
+  const f = fixture(), sound = createWakeSound(f.Context);
+  assert.equal(sound.playRulerTick(), false);
+  sound.unlock();
+  const c = f.contexts[0];
+  assert.equal(sound.playRulerTick(), true);
+  assert.equal(c.tick.buffer.length, 288);
+  assert.equal(c.filter.type, "bandpass");
+  assert.equal(c.filter.frequency.value, 2200);
+  assert.equal(sound.playRulerTick(), false);
+  c.tick.onended();
+  assert.ok(c.nodes.every(node => node.disconnected));
+  c.currentTime += .03;
+  assert.equal(sound.playRulerTick(), true);
+});
+
 const source = stripTypeScriptTypes(readFileSync(new URL("../src/scripts/wake-sound.ts", import.meta.url), "utf8"))
   .replace(/^import .*;$/gm, "").replace(/^export /gm, "");
 test("trusted gestures unlock audio; only real mouse entry on a hover device plays a TOC notch", () => {
@@ -71,6 +110,8 @@ test("trusted gestures unlock audio; only real mouse entry on a hover device pla
   const removeGestures = mount.mountWakeSound(), removeToc = mount.mountTocSound({ querySelectorAll: () => entries });
   handlers.get("pointerdown")({ isTrusted: false });assert.equal(unlocked, 0);
   handlers.get("pointerdown")({ isTrusted: true });assert.equal(unlocked, 1);
+  handlers.get("pointerup")({ isTrusted: false });assert.equal(unlocked, 1);
+  handlers.get("pointerup")({ isTrusted: true });assert.equal(unlocked, 2);
   const enter = (index, options = {}) => entries[index].events.get("pointerenter")({ isTrusted: true, pointerType: "mouse", ...options });
   enter(0);enter(2);assert.deepEqual(played, [0, 1]);
   enter(1, { pointerType: "touch" });enter(1, { isTrusted: false });

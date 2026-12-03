@@ -62,6 +62,7 @@ export function mountMusicPage(page: HTMLElement) {
   };
   const show = async (push: boolean) => {
     if(!mini||!entry)return;
+    entry.dispatchEvent(new Event("home-folder-reveal", { bubbles: true }));
     const generation=++run;open=true;
     clearTimeout(returning);delete page.dataset.musicReturning;
     if(push)history.pushState({folder:"music"},"","/music");

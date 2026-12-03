@@ -7,8 +7,7 @@ import HomeMoments from "../components/HomeMoments";
 import HomeEmail from "../components/HomeEmail";
 import HomeRideCoupon from "../components/HomeRideCoupon.astro";
 import BeliefNote from "../components/BeliefNote.astro";
-import Folder from "../components/Folder.astro";
-import BooksFolder from "../components/BooksFolder.astro";
+import HomeFolderRuler from "../components/HomeFolderRuler.astro";
 import BooksTransition from "../components/BooksTransition.astro";
 import GitHubContributions from "../components/GitHubContributions.astro";
 import EngineeringRadio from "../components/EngineeringRadio.astro";
@@ -19,7 +18,6 @@ import ProjectsShowcase from "../components/ProjectsShowcase.astro";
 import UsesGrid from "../components/UsesGrid.astro";
 import WritingShowcase from "../components/WritingShowcase.astro";
 import XBookmarksShowcase from "../components/XBookmarksShowcase.astro";
-import { collections } from "../data/collections";
 import { folderMusicTracks } from "../data/music";
 ---
 
@@ -38,10 +36,7 @@ import { folderMusicTracks } from "../data/music";
   <main class="home-content space-y-16 pt-20 pb-8">
     <About />
     <GitHubContributions />
-    <div class="mx-auto grid w-[94%] grid-cols-2 gap-6">
-      {collections.map((collection) => <Folder collection={collection} />)}
-      <BooksFolder />
-    </div>
+    <HomeFolderRuler />
     <BeliefNote />
     <LocalTimeFooter showInspired />
   </main>

@@ -590,6 +590,7 @@ const back = `M0,26 A26,26 0 0 1 26,0 L154,0 A26,26 0 0 1 180,26
     const layout = c.folder.dataset.layout ?? "";
     const overlay = overlays.get(layout);
     if (!overlay) return;
+    c.folder.dispatchEvent(new Event("home-folder-reveal", { bubbles: true }));
     if (push) history.pushState({ folder: slug }, "", `/${slug}`);
     stage = {
       slug,

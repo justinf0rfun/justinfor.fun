@@ -5,16 +5,19 @@ type AudioConstructor = typeof AudioContext;
 export function createWakeSound(Audio: AudioConstructor | undefined = globalThis.AudioContext
   ?? (globalThis as typeof globalThis & { webkitAudioContext?: AudioConstructor }).webkitAudioContext) {
   let context: AudioContext | undefined;
-  let resuming: Promise<void> | undefined;
+  let rulerNoise: AudioBuffer | undefined;
   let last = -Infinity;
 
   const unlock = () => {
     try {
       if (!Audio) return;
-      if (!context || context.state === "closed") { context = new Audio(); last = -Infinity; }
-      if (context.state !== "running" && !resuming) {
-        resuming = context.resume().catch(() => {}).finally(() => { resuming = undefined; });
+      if (!context || context.state === "closed") {
+        context = new Audio();
+        rulerNoise = undefined;
+        last = -Infinity;
       }
+      // A blocked resume can stay pending. Retry from the next real user gesture.
+      if (context.state !== "running") return context.resume().catch(() => {});
     } catch { /* Audio support must not affect navigation or dragging. */ }
   };
   const play = (position = .5) => {
@@ -34,7 +37,32 @@ export function createWakeSound(Audio: AudioConstructor | undefined = globalThis
       return true;
     } catch { return false; }
   };
-  return { unlock, play };
+  const playRulerTick = () => {
+    try {
+      if (!context || context.state !== "running" || context.currentTime - last < .028) return false;
+      const now = context.currentTime;
+      if (!rulerNoise) {
+        rulerNoise = context.createBuffer(1, Math.max(1, Math.round(context.sampleRate * .006)), context.sampleRate);
+        const samples = rulerNoise.getChannelData(0);
+        for (let index = 0; index < samples.length; index++) {
+          samples[index] = (Math.random() * 2 - 1) * (1 - index / samples.length) ** 2;
+        }
+      }
+      const tick = context.createBufferSource(), filter = context.createBiquadFilter(), gain = context.createGain();
+      tick.buffer = rulerNoise;
+      filter.type = "bandpass";
+      filter.frequency.value = 2200;
+      filter.Q.value = .85;
+      gain.gain.value = .2;
+      tick.connect(filter).connect(gain).connect(context.destination);
+      tick.onended = () => { tick.disconnect(); filter.disconnect(); gain.disconnect(); };
+      tick.start(now);
+      last = now;
+      return true;
+    } catch { return false; }
+  };
+
+  return { unlock, play, playRulerTick };
 }
 
 export const wakeSound = createWakeSound();

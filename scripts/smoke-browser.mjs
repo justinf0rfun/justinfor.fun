@@ -5,6 +5,7 @@ import { chromium } from "playwright";
 import { verifyCompactFocus } from "./smoke-compact-focus.mjs";
 import { verifyEngineeringRadio } from "./smoke-engineering-radio.mjs";
 import { verifyHoloRuntime } from "./smoke-holo-runtime.mjs";
+import { revealHomeFolder, verifyHomeFolderRuler } from "./smoke-home-folder-ruler.mjs";
 
 const args = process.argv.slice(2);
 if (args[0] === "--") args.shift();
@@ -104,7 +105,7 @@ async function verifyRideCouponHost() {
     await signal("ready");
     await host.and(page.locator('[data-phase="ready"]')).waitFor({ state: "attached" });
 
-    await page.locator('[data-folder="projects"]').click();
+    await (await revealHomeFolder(page, '[data-folder="projects"]')).click();
     await homeCovered(page, true);
     await child.locator('html[data-paused="true"]').waitFor({ state: "attached" });
     await signal("released");
@@ -169,8 +170,7 @@ async function verifyCollectionFocus(page, overlay, parent, name) {
 }
 
 async function modifiedCollectionLink(page, selector, slug, hook) {
-  const link = page.locator(selector);
-  await link.scrollIntoViewIfNeeded();
+  const link = await revealHomeFolder(page, selector);
   const homeState = () => page.evaluate(() => ({
     url: location.href, scroll: window.scrollY,
     overflow: document.documentElement.style.overflow,
@@ -258,9 +258,10 @@ const collections = [
 ];
 
 try {
-  browser = await chromium.launch();
+  browser = await chromium.launch({ args: ["--autoplay-policy=document-user-activation-required"] });
   await verifyRideCouponHost();
   await verifyHoloRuntime({ pageFor, visit });
+  await verifyHomeFolderRuler({ pageFor, visit });
   const desktop = await pageFor({ viewport: { width: 1366, height: 900 }, reducedMotion: "no-preference" });
   const desktopErrors = [];
   const desktopRequests = new Set();
@@ -381,7 +382,7 @@ try {
     await desktop.evaluate(() => history.back());
     await closed();
     if (slug === "projects" || slug === "what-i-use") {
-      await desktop.locator(folder).click();
+      await (await revealHomeFolder(desktop, folder)).click();
       await opened();
       assert.deepEqual(await closeAndTraverse(desktop, parent, ["forward"]), ["/", `/${slug}`]);
       await opened();
@@ -395,7 +396,7 @@ try {
     }
     if (slug === "projects") {
       const from = '#home-email[data-open="true"] input[name="from"]';
-      await desktop.locator(folder).click();
+      await (await revealHomeFolder(desktop, folder)).click();
       await opened();
       await desktop.locator(parent).click();
       await desktop.locator(`${overlay}[aria-hidden="true"]`).waitFor({ state: "attached" });
@@ -426,7 +427,8 @@ try {
   };
   await desktop.locator('[data-record-rack="compact"][data-record-renderer]').waitFor({ state: "attached" });
   await desktop.evaluate(() => { window.folderSmokeVideo = document.querySelector("#music-mini-time video"); });
-  await desktop.locator('[data-music-entry] .music-crate-title').click();
+  const musicEntry = await revealHomeFolder(desktop, "[data-music-entry]");
+  await musicEntry.locator(".music-crate-title").click();
   await musicOpened();
   assert.deepEqual(await closeAndTraverse(desktop, musicParent, ["forward"]), ["/", "/music"]);
   await musicOpened();
@@ -491,7 +493,7 @@ try {
   assert.equal(await mobile.evaluate(() => matchMedia("(min-width: 48rem) and (pointer: fine)").matches), false);
   await verifyEmailSheetFocus(mobile);
   await mobile.evaluate(() => { window.folderSmokeHome = true; });
-  await mobile.locator('[data-folder="thoughts"]').tap();
+  await (await revealHomeFolder(mobile, '[data-folder="thoughts"]')).tap();
   await mobile.waitForURL(url => /^\/thoughts\/?$/.test(url.pathname));
   const standalone = mobile.locator('[data-writing-stage="standalone"]');
   await standalone.waitFor({ state: "visible" });
@@ -532,7 +534,8 @@ try {
     };
 
     if (slug === "music") await mobile.locator('[data-record-rack="compact"][data-record-renderer]').waitFor({ state: "attached" });
-    await mobile.locator(slug === "projects" ? '[data-folder="projects"]' : '[data-music-entry] .music-crate-title').tap();
+    const entry = await revealHomeFolder(mobile, `[data-folder="${slug}"]`);
+    await (slug === "music" ? entry.locator(".music-crate-title") : entry).tap();
     await opened();
     await mobile.locator(`${overlay} button[data-${slug}-close]`).tap();
     await closed();

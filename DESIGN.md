@@ -159,7 +159,7 @@ The palette is an achromatic work surface with sparse semantic washes; project-s
 
 ## Layout
 
-The home surface is a narrow centered column with a two-column folder grid. Its introduction stacks short point / explanation pairs before the contribution graph and folders. Full-screen collection surfaces replace that shell with edge-pinned stage chrome and content appropriate to the collection: centered carousel objects, horizontally scrollable tool rows, chronological writing, or editorial project sections.
+The home surface is a narrow centered column with a folder ruler. Its introduction stacks short point / explanation pairs before the contribution graph and folders. A vertical handle advances the ruler on desktop, and a horizontal drag advances it on touch screens. Full-screen collection surfaces replace that shell with edge-pinned stage chrome and content appropriate to each collection.
 
 Use generous separation between independent content groups and tighter rhythm within a group. Stage headers sit 1.5rem from the viewport edges. Projects use a centered container capped at 72rem with three-rem total side clearance, then pair image and copy in an asymmetric 8/4 relationship. At 760px and below, each project becomes a single column with the official image above its copy. This alternating desktop composition is specific to Projects and should not be copied to unrelated surfaces.
 

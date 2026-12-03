@@ -1,7 +1,7 @@
 import { wakeSound } from "../lib/wake-sound";
 
 export function mountWakeSound() {
-  const gestures = ["pointerdown", "keydown", "touchend", "click"];
+  const gestures = ["pointerdown", "pointerup", "keydown", "touchend", "click"];
   const unlock = (event: Event) => { if (event.isTrusted) wakeSound.unlock(); };
   for (const type of gestures) document.addEventListener(type, unlock, true);
   return () => { for (const type of gestures) document.removeEventListener(type, unlock, true); };
