@@ -25,7 +25,12 @@ export function mountHomeFolderRuler(root: HTMLElement) {
   const horizontal = matchMedia("(max-width: 767px), (pointer: coarse)");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const clamp = (value: number) => Math.max(0, Math.min(last, value));
-  let position = 0, selected = 0, tick = 0;
+  const ticks = [...root.querySelectorAll<HTMLElement>(".folder-tick")];
+  const divisions = stops[0].querySelectorAll(".folder-tick").length;
+  const firstMajor = ticks.findIndex(mark => mark.classList.contains("folder-tick-major"));
+  let litMark: HTMLElement | undefined = ticks[firstMajor];
+  let position = 0, selected = 0;
+  let destination = 0, frame = 0, travelSound = false;
   let motion: { stop(): void } | undefined;
   let gesture: Gesture | undefined;
   let suppressClick = false;
@@ -36,6 +41,7 @@ export function mountHomeFolderRuler(root: HTMLElement) {
   }, { threshold: .95 });
 
   function paint(next: number, sound = false) {
+    const previous = position;
     if (gesture?.moved && next !== position) {
       const look = Math.sign(next - position) * (gesture.horizontal ? -1 : 1);
       root.style.setProperty("--grip-look", String(look));
@@ -53,24 +59,56 @@ export function mountHomeFolderRuler(root: HTMLElement) {
       grip.setAttribute("aria-valuenow", String(index + 1));
       grip.setAttribute("aria-valuetext", title);
     }
-    const nextTick = Math.round(position * 7);
-    if (sound && nextTick !== tick && !document.hidden) {
+    const units = position * divisions;
+    const nearest = Math.round(units);
+    const aligned = Math.abs(units - nearest) < 1e-6;
+    const mark = Math.abs(units - nearest) < .25 ? ticks[firstMajor + nearest] : undefined;
+    if (litMark !== mark) {
+      litMark?.removeAttribute("data-at-grip");
+      mark?.setAttribute("data-at-grip", "");
+      litMark = mark;
+    }
+    if (sound && aligned && Math.abs(position - previous) > 1e-6 && !document.hidden) {
       const played = wakeSound.playRulerTick();
       if (gesture) gesture.playedTick = played || gesture.playedTick === true;
     }
-    tick = nextTick;
+  }
+
+  // Pointer events can jump across several marks. Give each crossing a rendered
+  // frame, while letting motion between marks follow the latest pointer position.
+  function advance() {
+    frame = 0;
+    if (position === destination) return;
+    const units = position * divisions;
+    const forward = destination > position;
+    const boundary = forward ? Math.floor(units + 1e-6) + 1 : Math.ceil(units - 1e-6) - 1;
+    const next = forward ? Math.min(destination, boundary / divisions) : Math.max(destination, boundary / divisions);
+    paint(next, travelSound);
+    if (position !== destination) frame = requestAnimationFrame(advance);
+  }
+
+  function travel(next: number, sound: boolean) {
+    destination = clamp(next);
+    travelSound = sound;
+    if (!frame && destination !== position) frame = requestAnimationFrame(advance);
   }
 
   function stopMotion() {
     motion?.stop();
     motion = undefined;
+    cancelAnimationFrame(frame);
+    frame = 0;
+    destination = position;
   }
 
   function snap(sound: boolean) {
-    const target = Math.round(position);
-    if (reduced.matches || position === target) paint(target, sound);
-    else motion = animate(position, target, {
-      type: "spring", stiffness: 325, damping: 32, onUpdate: value => paint(value, sound),
+    const target = Math.round(destination);
+    if (reduced.matches) {
+      stopMotion();
+      paint(target, sound);
+    } else if (destination === target) travel(target, sound);
+    else motion = animate(destination, target, {
+      type: "spring", stiffness: 325, damping: 32, onUpdate: value => travel(value, sound),
     });
   }
 
@@ -113,7 +151,7 @@ export function mountHomeFolderRuler(root: HTMLElement) {
     }
     event.preventDefault();
     const distance = drag.horizontal ? -dx : dy * last;
-    paint(drag.origin + distance / drag.range, drag.sound);
+    travel(drag.origin + distance / drag.range, drag.sound);
   }, { passive: false });
 
   function finish(event: PointerEvent) {

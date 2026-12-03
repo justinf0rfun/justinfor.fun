@@ -8,7 +8,7 @@ const marks = Array.from({ length: 7 }, (_, index) => index === 3);
 ---
 
 <section class="folder-ruler mx-auto w-[94%]" data-folder-ruler aria-label="Collections"
-  style={{ "--folder-last": stops.length - 1 }}>
+  style={{ "--folder-last": stops.length - 1, "--folder-divisions": marks.length }}>
   <div class="folder-guide">
     <div class="folder-grip" data-folder-grip role="slider" tabindex="0" aria-label="Browse collections"
       aria-orientation="vertical" aria-valuemin="1" aria-valuemax={stops.length}
@@ -24,7 +24,8 @@ const marks = Array.from({ length: 7 }, (_, index) => index === 3);
       {stops.map((stop, index) => (
         <li class="folder-stop" data-folder-stop data-folder-title={stop.title} data-current={index === 0 || undefined}>
           <div class="folder-ticks" aria-hidden="true">
-            {marks.map(major => <span class:list={["folder-tick", major && "folder-tick-major"]} />)}
+            {marks.map(major => <span class:list={["folder-tick", major && "folder-tick-major"]}
+              data-at-grip={major && index === 0 || undefined} />)}
           </div>
           <div class="folder-seat">
             {"layout" in stop ? <Folder collection={stop} /> : <BooksFolder />}
@@ -50,17 +51,21 @@ const marks = Array.from({ length: 7 }, (_, index) => index === 3);
     --folder-band: calc(var(--folder-height) - var(--folder-step));
     --folder-position: 0;
     --folder-progress: 0;
-    --folder-shift: calc(var(--folder-progress) * var(--folder-band) - var(--folder-position) * var(--folder-step));
+    /* Negate the position first. Subtracting the composite step at position 1
+       can flip the sign of its gap when the browser simplifies the expression. */
+    --folder-shift: calc(var(--folder-progress) * var(--folder-band) + (-1 * var(--folder-position)) * var(--folder-step));
     --folder-marker: calc(var(--folder-step) / 2 + var(--folder-progress) * var(--folder-band));
     --folder-rule: color-mix(in srgb, currentColor 24%, transparent);
-    --folder-accent: #a25538;
+    --folder-accent: #ff670d;
     --folder-gap: clamp(.7rem, 2.5vw, 1.2rem);
     --folder-tick-width: clamp(2.4rem, 10vw, 4.6rem);
     position: relative;
     color: var(--home-ink, #242522);
   }
 
-  :global(html[data-home-theme="dark"]) .folder-ruler { --folder-accent: #e1a183; }
+  @supports (color: color(display-p3 0 0 0)) {
+    .folder-ruler { --folder-accent: color(display-p3 .99 .4 .02); }
+  }
 
   :global(html[data-home-folder-return="books"]) .folder-ruler {
     --folder-position: var(--folder-last);
@@ -101,7 +106,7 @@ const marks = Array.from({ length: 7 }, (_, index) => index === 3);
     display: grid;
     align-items: center;
     height: 100%;
-    grid-template-rows: repeat(7, minmax(0, 1fr));
+    grid-template-rows: repeat(var(--folder-divisions), minmax(0, 1fr));
     pointer-events: none;
   }
 
@@ -126,7 +131,8 @@ const marks = Array.from({ length: 7 }, (_, index) => index === 3);
     content: "";
   }
 
-  .folder-stop[data-current] .folder-tick-major { background: var(--folder-accent); }
+  .folder-tick[data-at-grip] { background: var(--folder-accent); }
+  .folder-tick[data-at-grip]:not(.folder-tick-major) { scale: 1 2; }
 
   .folder-guide {
     position: absolute;
@@ -233,7 +239,7 @@ const marks = Array.from({ length: 7 }, (_, index) => index === 3);
       --folder-size: clamp(9.5rem, 58vw, 12.375rem);
       --folder-step: calc(var(--folder-size) + 2.125rem);
       --folder-height: calc(var(--folder-size) * .85 + 4.65rem);
-      --folder-shift: calc((100% - var(--folder-step)) / 2 - var(--folder-position) * var(--folder-step));
+      --folder-shift: calc(50% + (-.5 - var(--folder-position)) * var(--folder-step));
     }
 
     .folder-viewport { padding: 0; touch-action: pan-y; cursor: grab; }
@@ -258,7 +264,7 @@ const marks = Array.from({ length: 7 }, (_, index) => index === 3);
       width: var(--folder-step);
       height: 100%;
       margin-inline-start: calc((var(--folder-size) - var(--folder-step)) / 2);
-      grid-template: 1fr / repeat(7, minmax(0, 1fr));
+      grid-template: 1fr / repeat(var(--folder-divisions), minmax(0, 1fr));
       align-items: end;
       justify-items: center;
     }
@@ -267,6 +273,7 @@ const marks = Array.from({ length: 7 }, (_, index) => index === 3);
     .folder-tick:is(:nth-child(2), :nth-child(6)) { width: 1px; height: 11px; }
     .folder-tick-major { height: 17px; }
     .folder-tick-major::after { inset: 0 auto auto 50%; translate: -50% 0; width: 4px; height: 4px; }
+    .folder-tick[data-at-grip]:not(.folder-tick-major) { scale: 2 1; }
 
     .folder-guide { top: auto; inset: 0; }
     .folder-grip {

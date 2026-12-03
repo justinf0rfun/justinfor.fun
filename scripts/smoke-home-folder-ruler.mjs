@@ -42,6 +42,45 @@ async function waitUntil(check, message) {
   assert.fail(message);
 }
 
+async function watchGraduations(ruler, horizontal) {
+  await ruler.evaluate((root, { horizontal, grip }) => {
+    const slider = root.querySelector(grip);
+    const ticks = [...root.querySelectorAll(".folder-tick")];
+    const center = ({ x, y, width, height }) => horizontal ? x + width / 2 : y + height / 2;
+    const highlighted = () => [...root.querySelectorAll("[data-at-grip]")].map(tick => ({
+      index: ticks.indexOf(tick),
+      major: tick.classList.contains("folder-tick-major"),
+      offset: center(tick.getBoundingClientRect()) - center(slider.getBoundingClientRect()),
+    }));
+    const samples = [highlighted()];
+    // Read the geometry on each highlight change, even within one input event.
+    const observer = new MutationObserver(() => samples.push(highlighted()));
+    observer.observe(root, { subtree: true, attributes: true, attributeFilter: ["data-at-grip"] });
+    window.rulerSmokeGraduations = () => {
+      observer.disconnect();
+      delete window.rulerSmokeGraduations;
+      return { samples, final: highlighted() };
+    };
+  }, { horizontal, grip });
+}
+
+async function expectGraduations(ruler, direction, count) {
+  const observed = await ruler.page().evaluate(() => window.rulerSmokeGraduations?.());
+  assert.ok(observed, "The page retained its graduation observer throughout the drag");
+  const { samples, final } = observed;
+  assert.ok(samples.every(marks => marks.length <= 1), "Only one graduation is highlighted at a time");
+  const start = samples[0][0];
+  assert.ok(start?.major, "A settled folder starts on a highlighted major graduation");
+  const positions = [];
+  for (const { index, offset } of samples.flat()) {
+    assert.ok(index >= 0 && Math.abs(offset) <= 1, `Highlighted graduation aligns with the thumb within 1px (offset ${offset}px)`);
+    if (positions.at(-1) !== index) positions.push(index);
+  }
+  assert.deepEqual(positions, Array.from({ length: count + 1 }, (_, step) => start.index + step * direction),
+    "A sparse drag crosses consecutive graduations in order");
+  assert.deepEqual(final, [], "No graduation is highlighted when the thumb is between marks");
+}
+
 export async function verifyHomeFolderRuler({ pageFor, visit }) {
   const desktop = await pageFor({ viewport: { width: 1366, height: 900 }, reducedMotion: "no-preference" });
   try {
@@ -57,8 +96,13 @@ export async function verifyHomeFolderRuler({ pageFor, visit }) {
     const range = await ruler.locator(viewport).evaluate(el => el.clientHeight - el.querySelector("[data-folder-stop]").offsetHeight);
     const x = bounds.x + bounds.width / 2;
     const y = bounds.y + bounds.height / 2;
+    await watchGraduations(ruler, false);
     await desktop.mouse.move(x, y);
     await desktop.mouse.down();
+    const sparse = 3.45 / 7;
+    await desktop.mouse.move(x, y + range * sparse / 6);
+    await waitPosition(desktop, sparse, 0.04);
+    await expectGraduations(ruler, 1, 3);
     await desktop.mouse.move(x, y + range * 2.3 / 6, { steps: 8 });
     await ruler.and(desktop.locator("[data-folder-dragging]")).waitFor({ state: "attached" });
     await waitPosition(desktop, 2.3, 0.08);
@@ -67,6 +111,14 @@ export async function verifyHomeFolderRuler({ pageFor, visit }) {
     await desktop.mouse.up();
     await waitPosition(desktop, 2, 0.01);
     await expectStop(ruler, 3, "Music", "/music");
+    await slider.press("ArrowUp");
+    await expectStop(ruler, 2, "Projects", "/projects");
+    const projectsMark = await ruler.locator(".folder-tick-major[data-at-grip]").boundingBox();
+    const projectsGrip = await slider.boundingBox();
+    assert.ok(projectsMark && projectsGrip
+      && Math.abs(projectsMark.y + projectsMark.height / 2 - projectsGrip.y - projectsGrip.height / 2) <= 1,
+    "The settled Projects graduation aligns with the desktop thumb");
+    await slider.press("ArrowDown");
     await slider.press("ArrowDown");
     await expectStop(ruler, 4, "Memory", "/memory");
     await slider.press("End");
@@ -142,17 +194,19 @@ export async function verifyHomeFolderRuler({ pageFor, visit }) {
     const slider = ruler.locator(grip);
     await slider.waitFor({ state: "visible" });
     const dragThumb = async (from, direction) => {
+      await waitPosition(mobile, from, 0.001);
       const bounds = await slider.boundingBox();
       assert.ok(bounds);
       const x = bounds.x + bounds.width / 2;
       const y = bounds.y + bounds.height / 2;
       assert.ok(await slider.evaluate((thumb, { x, y }) => thumb.contains(document.elementFromPoint(x, y)), { x, y }),
         "A touch at the visible thumb hits the slider");
+      await watchGraduations(ruler, true);
       await touchAt("touchStart", x, y);
-      for (const fraction of [.24, .48, .72]) {
-        await touchAt("touchMove", x - point.step * fraction * direction, y);
-      }
-      await waitUntil(() => reached(from + .72 * direction, .08), "The thumb moves the folder rail during touch");
+      const sparse = .65;
+      await touchAt("touchMove", x - point.step * sparse * direction, y);
+      await waitUntil(() => reached(from + sparse * direction, .04), "The thumb moves the folder rail during touch");
+      await expectGraduations(ruler, direction, 4);
       await touchAt("touchEnd");
       await waitPosition(mobile, from + direction, .01);
     };
@@ -168,5 +222,5 @@ export async function verifyHomeFolderRuler({ pageFor, visit }) {
   } finally {
     await mobile.context().close();
   }
-  console.log("Folder ruler: desktop drag, snap and keys; first mobile drag sounds, the thumb drags both ways, and Projects opens");
+  console.log("Folder ruler: ordered graduations on mouse and touch drags, desktop keys, first mobile tick, and Projects open");
 }

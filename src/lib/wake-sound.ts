@@ -1,4 +1,5 @@
 type AudioConstructor = typeof AudioContext;
+const rulerTickDuration = .006;
 
 // Recreated from Bencho Wake Slider's public demo: Notch, position pitch, 28ms gap.
 // https://bencho.dev/?c=wake-slider&theme=light
@@ -39,10 +40,10 @@ export function createWakeSound(Audio: AudioConstructor | undefined = globalThis
   };
   const playRulerTick = () => {
     try {
-      if (!context || context.state !== "running" || context.currentTime - last < .028) return false;
+      if (!context || context.state !== "running" || context.currentTime - last < rulerTickDuration) return false;
       const now = context.currentTime;
       if (!rulerNoise) {
-        rulerNoise = context.createBuffer(1, Math.max(1, Math.round(context.sampleRate * .006)), context.sampleRate);
+        rulerNoise = context.createBuffer(1, Math.max(1, Math.round(context.sampleRate * rulerTickDuration)), context.sampleRate);
         const samples = rulerNoise.getChannelData(0);
         for (let index = 0; index < samples.length; index++) {
           samples[index] = (Math.random() * 2 - 1) * (1 - index / samples.length) ** 2;

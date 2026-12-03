@@ -79,7 +79,7 @@ test("a valid touch release retries a resume still pending from the initial pres
   assert.equal(sound.playRulerTick(), true);
 });
 
-test("the folder ruler uses a short filtered click and the shared audio throttle", () => {
+test("successive graduations can click on consecutive frames without overlapping", () => {
   const f = fixture(), sound = createWakeSound(f.Context);
   assert.equal(sound.playRulerTick(), false);
   sound.unlock();
@@ -91,8 +91,9 @@ test("the folder ruler uses a short filtered click and the shared audio throttle
   assert.equal(sound.playRulerTick(), false);
   c.tick.onended();
   assert.ok(c.nodes.every(node => node.disconnected));
-  c.currentTime += .03;
+  c.currentTime += 1 / 120;
   assert.equal(sound.playRulerTick(), true);
+  assert.equal(sound.play(), false, "The TOC retains its own 28ms spacing");
 });
 
 const source = stripTypeScriptTypes(readFileSync(new URL("../src/scripts/wake-sound.ts", import.meta.url), "utf8"))
